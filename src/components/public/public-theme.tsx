@@ -1,3 +1,4 @@
+import { SITE_META } from "~/lib/seo";
 import {
   createContext,
   type ReactNode,
@@ -108,9 +109,9 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       ctaPrimary: "See selected work →",
       ctaSecondary: "Start a conversation",
       intro: "say hello to",
-      lead: "A software engineer crafting calm, considered software one careful detail at a time.",
+      lead: "A full-stack and AI engineer crafting calm, considered software one careful detail at a time.",
       note: "illustrated, still me",
-      support: "software engineer",
+      support: "full-stack & AI engineer",
       title: "Bipul",
     },
     home: {
@@ -125,23 +126,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       workEyebrow: "05 - selected work",
       workTitle: "Things I've built",
     },
-    meta: {
-      blog: {
-        description:
-          "Writing on building products, frontend craft, and engineering process by Bipul.",
-        title: "Blog — Bipul",
-      },
-      home: {
-        description:
-          "A crayon-styled portfolio for Bipul featuring projects, writing, and achievements.",
-        title: "Bipul — Portfolio",
-      },
-      projects: {
-        description:
-          "Case studies, experiments, and shipped product work by Bipul.",
-        title: "Projects — Bipul",
-      },
-    },
+    meta: SITE_META,
     nav: {
       ctaHref: "/#contact",
       ctaLabel: "Available for collaborations",
@@ -184,9 +169,9 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       ctaPrimary: "View work",
       ctaSecondary: "Email",
       intro: "software engineer",
-      lead: "I build clear interfaces, dependable systems, and product-focused web software.",
+      lead: "I build web and mobile products with AI where it helps: clear interfaces, dependable backends, and pipelines that ship them.",
       note: "alternate public mode",
-      support: "frontend clarity / backend reliability",
+      support: "full-stack / AI / CI-CD",
       title: "Bipul",
     },
     home: {
@@ -201,23 +186,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       workEyebrow: "02 / selected work",
       workTitle: "A quieter portfolio. A stronger work story.",
     },
-    meta: {
-      blog: {
-        description:
-          "Short writing by Bipul on product systems, frontend clarity, and build decisions.",
-        title: "Notes — Bipul",
-      },
-      home: {
-        description:
-          "A reduced minimalist portfolio for Bipul focused on selected work and direct contact.",
-        title: "Bipul — Minimal Portfolio",
-      },
-      projects: {
-        description:
-          "A concise view of shipped interfaces, product systems, and build decisions by Bipul.",
-        title: "Selected Work — Bipul",
-      },
-    },
+    meta: SITE_META,
     nav: {
       ctaHref: "/#contact",
       ctaLabel: "Email",
@@ -256,11 +225,7 @@ export const PUBLIC_THEME_CONFIG: Record<PublicTheme, PublicThemeConfig> = {
   studio: {
     ...BASE_THEME_CONFIG.minimal,
     footerText: "Designed with depth. Built with care. © YEAR Bipul Hf",
-    meta: {
-      home: { title: "Bipul | Studio 3D", description: "Step inside Bipul's studio. Software engineering, selected projects, and notes on building for the web." },
-      projects: { title: "Selected work | Bipul", description: "Projects and engineering case studies from Bipul's studio." },
-      blog: { title: "Field notes | Bipul", description: "Notes on product engineering, interfaces, and building software by Bipul." },
-    },
+    meta: SITE_META,
     pages: {
       projects: { eyebrow: "01 / The collection", title: "Selected work.", description: "Ideas turned into working software. A closer look at the products, decisions, and details.", primaryLabel: "Back to studio", secondaryLabel: "Read field notes" },
       blog: { eyebrow: "02 / The notebook", title: "Field notes.", description: "What I learn along the way. Thoughts on interfaces, engineering, and making things work.", primaryLabel: "Back to studio", secondaryLabel: "Explore projects" },

@@ -6,7 +6,7 @@ import { SiteShell } from "~/components/public/site-shell";
 import { PUBLIC_LIST_CACHE_CONTROL } from "~/lib/http";
 import { resolveSiteOrigin } from "~/lib/server-fns/site-url";
 import { getHomeContentFn } from "~/lib/server-fns/content";
-import { baseMeta } from "~/lib/seo";
+import { baseMeta, homeJsonLd, SITE_META } from "~/lib/seo";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -29,15 +29,27 @@ export const Route = createFileRoute("/")({
     "Cache-Control": PUBLIC_LIST_CACHE_CONTROL,
     Vary: "Cookie",
   }),
-  head: ({ loaderData }) =>
-    baseMeta({
-      description:
-        "A crayon-styled portfolio for Bipul featuring projects, writing, and experience.",
+  head: ({ loaderData }) => {
+    const meta = baseMeta({
+      description: SITE_META.home.description,
       ogImage: "/home-crayon.jpg",
       origin: loaderData?.siteOrigin,
       pathname: "/",
-      title: "Bipul — Portfolio",
-    }),
+      title: SITE_META.home.title,
+    });
+
+    return {
+      ...meta,
+      meta: [
+        ...meta.meta,
+        { property: "og:type", content: "profile" },
+        { property: "profile:first_name", content: "Md. Shahiduzzaman" },
+        { property: "profile:last_name", content: "Bipul" },
+        { property: "profile:username", content: "bipulhf" },
+        { "script:ld+json": homeJsonLd(loaderData?.siteOrigin) },
+      ],
+    };
+  },
   component: HomePage,
 });
 

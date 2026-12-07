@@ -9,7 +9,7 @@ import { PageHero, PageHeroActions } from "~/components/public/page-hero";
 import { ProjectGrid } from "~/components/public/project-grid";
 import { SiteShell } from "~/components/public/site-shell";
 import { PUBLIC_LIST_CACHE_CONTROL } from "~/lib/http";
-import { baseMeta } from "~/lib/seo";
+import { baseMeta, SITE_META } from "~/lib/seo";
 import { listPublishedProjectsFn } from "~/lib/server-fns/content";
 import { resolveSiteOrigin } from "~/lib/server-fns/site-url";
 
@@ -38,11 +38,10 @@ export const Route = createFileRoute("/projects/")({
   }),
   head: ({ loaderData }) =>
     baseMeta({
-      description:
-        "Case studies, experiments, and shipped product work by Bipul.",
+      description: SITE_META.projects.description,
       origin: loaderData?.siteOrigin,
       pathname: "/projects",
-      title: "Projects — Bipul",
+      title: SITE_META.projects.title,
     }),
   component: ProjectsIndexPage,
 });

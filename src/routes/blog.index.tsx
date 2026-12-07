@@ -9,7 +9,7 @@ import { usePublicThemePageMeta } from "~/components/public/public-theme";
 import { PageHero, PageHeroActions } from "~/components/public/page-hero";
 import { SiteShell } from "~/components/public/site-shell";
 import { PUBLIC_LIST_CACHE_CONTROL } from "~/lib/http";
-import { baseMeta } from "~/lib/seo";
+import { baseMeta, SITE_META } from "~/lib/seo";
 import { listPublishedBlogsFn } from "~/lib/server-fns/content";
 import { resolveSiteOrigin } from "~/lib/server-fns/site-url";
 
@@ -38,11 +38,10 @@ export const Route = createFileRoute("/blog/")({
   }),
   head: ({ loaderData }) =>
     baseMeta({
-      description:
-        "Writing on building products, frontend craft, and engineering process by Bipul.",
+      description: SITE_META.blog.description,
       origin: loaderData?.siteOrigin,
       pathname: "/blog",
-      title: "Blog — Bipul",
+      title: SITE_META.blog.title,
     }),
   component: BlogIndexPage,
 });

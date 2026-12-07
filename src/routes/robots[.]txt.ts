@@ -6,7 +6,7 @@ export const Route = createFileRoute('/robots.txt')({
   server: {
     handlers: {
       GET: async () =>
-        textResponse(`User-agent: *\nAllow: /\nSitemap: ${getSiteUrl('/sitemap.xml')}\n`, {
+        textResponse(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${getSiteUrl('/sitemap.xml')}\n`, {
           headers: {
             'Cache-Control': PUBLIC_LIST_CACHE_CONTROL,
           },

@@ -6,7 +6,7 @@ import type { SerializedProject } from '~/lib/content/types'
 import { getPublishedProjectBySlugFn } from '~/lib/server-fns/content'
 import { resolveSiteOrigin } from '~/lib/server-fns/site-url'
 import { PUBLIC_DETAIL_CACHE_CONTROL } from '~/lib/http'
-import { baseMeta, projectJsonLd, resolveOgImage, resolveSeoDescription, resolveSeoTitle } from '~/lib/seo'
+import { baseMeta, projectJsonLd, resolveOgImage, resolveSeoDescription, resolveSeoTitle, SITE_META } from '~/lib/seo'
 
 function formatProjectDate(value: string | null) {
   if (!value) {
@@ -44,9 +44,9 @@ export const Route = createFileRoute('/projects/$slug')({
   head: ({ loaderData, params }) => {
     if (!loaderData) {
       return baseMeta({
-        description: 'Case studies, experiments, and shipped product work by Bipul.',
+        description: SITE_META.projects.description,
         pathname: `/projects/${params.slug}`,
-        title: 'Projects — Bipul',
+        title: SITE_META.projects.title,
       })
     }
 
@@ -71,8 +71,11 @@ export const Route = createFileRoute('/projects/$slug')({
             bodyHtml: project.bodyHtml,
             liveUrl: project.liveUrl,
             pathname: `/projects/${params.slug}`,
+            publishedAt: project.publishedAt,
             repoUrl: project.repoUrl,
+            techStack: project.techStack,
             title: project.title,
+            updatedAt: project.updatedAt,
           }),
         },
       ],

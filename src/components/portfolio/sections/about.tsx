@@ -33,6 +33,20 @@ export function About() {
             I ship through GitHub Actions, Docker, Dokploy and Kubernetes, and I care about
             readable code, thoughtful UX, and products that feel steady rather than noisy.
           </p>
+          <p className="type-copy-strong mt-3.5">
+            Outside work I build things for Bangla users: Jotno reads a family's prescriptions
+            and answers questions about them, and my open-source npm package{' '}
+            <a
+              className="underline decoration-2 underline-offset-4"
+              href="https://www.npmjs.com/package/bijoy-to-unicode"
+              rel="noreferrer"
+              target="_blank"
+            >
+              bijoy-to-unicode
+            </a>{' '}
+            turns old Bijoy-typed Bangla into real Unicode text that search engines and apps can
+            read.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 min-[30rem]:grid-cols-2 sm:gap-4.5" data-reveal-sequence>

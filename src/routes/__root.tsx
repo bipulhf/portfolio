@@ -72,12 +72,12 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "Bipul — Portfolio",
+        title: "Md. Shahiduzzaman Bipul | Full-Stack & AI Engineer in Dhaka, Bangladesh",
       },
       {
         name: "description",
         content:
-          "A crayon-styled portfolio for Bipul built with TanStack Start.",
+          "Portfolio of Md. Shahiduzzaman Bipul (bipulhf), a full-stack and AI engineer in Dhaka, Bangladesh.",
       },
     ],
     links: [

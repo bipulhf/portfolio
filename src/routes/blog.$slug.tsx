@@ -6,7 +6,7 @@ import type { SerializedBlog } from '~/lib/content/types'
 import { getPublishedBlogBySlugFn } from '~/lib/server-fns/content'
 import { resolveSiteOrigin } from '~/lib/server-fns/site-url'
 import { PUBLIC_DETAIL_CACHE_CONTROL } from '~/lib/http'
-import { baseMeta, blogJsonLd, resolveOgImage, resolveSeoDescription, resolveSeoTitle } from '~/lib/seo'
+import { baseMeta, blogJsonLd, resolveOgImage, resolveSeoDescription, resolveSeoTitle, SITE_META } from '~/lib/seo'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: async ({ params }) => {
@@ -32,9 +32,9 @@ export const Route = createFileRoute('/blog/$slug')({
   head: ({ loaderData, params }) => {
     if (!loaderData) {
       return baseMeta({
-        description: 'Writing on building products, frontend craft, and engineering process by Bipul.',
+        description: SITE_META.blog.description,
         pathname: `/blog/${params.slug}`,
-        title: 'Blog — Bipul',
+        title: SITE_META.blog.title,
       })
     }
 
