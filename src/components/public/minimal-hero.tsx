@@ -3,7 +3,7 @@ import { MinimalWindowControls } from "~/components/public/minimal-window-contro
 import { pageContainerClass } from "~/components/portfolio/lib/styles";
 
 const heroSignals = [
-  ["Role", "Fullstack engineer"],
+  ["Role", "Full-stack & AI engineer"],
   ["Base", "Dhaka, Bangladesh"],
 ] as const;
 
@@ -51,11 +51,11 @@ export function MinimalHero() {
                 </div>
                 <div className="pl-4">
                   <span className={charcoalFaint}>role:</span>{" "}
-                  <span>fullstack engineer</span>,
+                  <span>"full-stack & AI engineer"</span>,
                 </div>
                 <div className="pl-4">
                   <span className={charcoalFaint}>focus:</span>{" "}
-                  <span>["frontend", "product", "systems"]</span>
+                  <span>["web", "mobile", "llm", "ci/cd"]</span>
                 </div>
                 <div className={charcoalStrong}>{"}"}</div>
               </div>

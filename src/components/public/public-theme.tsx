@@ -108,7 +108,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       artSrc: "/my-image.webp",
       ctaPrimary: "See selected work →",
       ctaSecondary: "Start a conversation",
-      intro: "say hello to",
+      intro: "Md. Shahiduzzaman Bipul",
       lead: "A full-stack and AI engineer crafting calm, considered software one careful detail at a time.",
       note: "illustrated, still me",
       support: "full-stack & AI engineer",
@@ -129,9 +129,10 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
     meta: SITE_META,
     nav: {
       ctaHref: "/#contact",
-      ctaLabel: "Available for collaborations",
+      ctaLabel: "Open to remote roles",
       links: [
         { href: "/#about", label: "About" },
+        { href: "/#experience", label: "Experience" },
         { href: "/#projects", label: "Projects" },
         { href: "/#achievements", label: "Achievements" },
         { href: "/#blog", label: "Blog" },
@@ -139,7 +140,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       ],
       logoAlt: "Bipul logo",
       logoSrc: "/logo.png",
-      subtitle: "software engineer",
+      subtitle: "full-stack & AI engineer",
       title: "Bipul",
     },
     pages: {
@@ -168,7 +169,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       artSrc: "/minimal-portrait.svg",
       ctaPrimary: "View work",
       ctaSecondary: "Email",
-      intro: "software engineer",
+      intro: "Md. Shahiduzzaman Bipul",
       lead: "I build web and mobile products with AI where it helps: clear interfaces, dependable backends, and pipelines that ship them.",
       note: "alternate public mode",
       support: "full-stack / AI / CI-CD",
@@ -191,12 +192,13 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
       ctaHref: "/#contact",
       ctaLabel: "Email",
       links: [
+        { href: "/#experience", label: "Experience" },
         { href: "/projects", label: "Work" },
         { href: "/blog", label: "Notes" },
       ],
       logoAlt: "Minimal Bipul mark",
       logoSrc: "/minimal-mark.svg",
-      subtitle: "software engineer",
+      subtitle: "full-stack & AI engineer",
       title: "Bipul",
     },
     pages: {

@@ -2,13 +2,13 @@ import { SectionHeader } from '../section-header'
 import { SectionShell } from '../section-shell'
 import { surfaceCardClass } from '../lib/styles'
 
-const statTones = ['bg-mint', 'bg-peach rotate-[1deg]', 'bg-yellow rotate-[-1deg]', 'bg-sky'] as const
+const statTones = ['bg-mint', 'bg-peach rotate-[1deg]', 'bg-yellow rotate-[-1deg]', 'bg-sky', 'bg-peach rotate-[-1deg]'] as const
 
 export function About() {
   return (
     <SectionShell accent="about" id="about">
       <SectionHeader
-        description="I build software with a calm, product-minded approach: clear interfaces, dependable systems, and details that make things easier to use."
+        description="Full-stack engineer and SUST CSE graduate, currently building for teams in Bangladesh and Germany."
         kicker="01 - about"
         title="The person behind the work"
         underlineColor="var(--color-peach)"

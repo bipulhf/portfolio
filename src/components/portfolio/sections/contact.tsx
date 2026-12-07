@@ -8,9 +8,9 @@ export function Contact() {
   return (
     <SectionShell accent="contact" id="contact">
       <SectionHeader
-        description="The best next step is usually a simple hello. If there is a role, product, or idea worth building carefully, I'd love to hear about it."
+        description="I'm open to full-time remote roles in full-stack, AI and DevOps-focused engineering, and to building products with founders. Email is the fastest way to reach me."
         kicker="08 - say hi"
-        title="Let's make something"
+        title="Let's work together"
         underlineColor="var(--color-peach)"
       />
 

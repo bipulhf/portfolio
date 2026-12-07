@@ -36,7 +36,7 @@ export function Projects({ items }: Readonly<{ items: SerializedProjectCard[] }>
   return (
     <SectionShell accent="projects" id="projects">
       <SectionHeader
-        description="A few projects where product thinking, engineering quality, and interface craft come through most clearly."
+        description="Products I've shipped for clients and for myself, with the AI, backend and DevOps decisions behind each one."
         kicker="05 - selected work"
         title="Things I've built"
         underlineColor="var(--color-peach)"

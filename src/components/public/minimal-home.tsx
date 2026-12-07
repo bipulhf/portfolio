@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { CONTACT_LINKS } from "~/components/portfolio/lib/content";
+import { MinimalExperience } from "~/components/public/minimal-experience";
 import { MinimalWindowControls } from "~/components/public/minimal-window-controls";
 import { pageContainerClass } from "~/components/portfolio/lib/styles";
 import type {
@@ -19,18 +20,23 @@ export function MinimalHome({
     .slice(0, 3);
   const recentBlogs = blogs.slice(0, 3);
   const stack = [
+    "TypeScript",
     "React",
     "Next.js",
-    "TypeScript",
+    "TanStack Start",
     "Node.js",
+    "Laravel",
+    "FastAPI",
     "PostgreSQL",
-    "Tailwind",
-    "Prisma",
+    "OpenAI / Claude",
+    "Docker",
+    "Kubernetes",
   ];
   const profileRows = [
     ["Focus", "Full-stack, AI, CI/CD"],
     ["Base", "Dhaka, Bangladesh"],
-    ["Style", "Clear logic, calm UI"],
+    ["Experience", "2.5+ years, 3 current roles"],
+    ["Education", "B.Sc. CSE, SUST (2026)"],
   ] as const;
   const charcoalStrong = "text-[#3a342e]";
   const charcoalSoft = "text-[#3a342e]/72";
@@ -67,7 +73,7 @@ export function MinimalHome({
                 <div className="pl-4">
                   <span className={charcoalFaint}>role:</span>{" "}
                   <span className={`font-semibold ${charcoalStrong}`}>
-                    "fullstack engineer"
+                    "full-stack & AI engineer"
                   </span>
                   ,
                 </div>
@@ -76,8 +82,8 @@ export function MinimalHome({
                   <span>["full-stack", "ai", "ci/cd"]</span>,
                 </div>
                 <div className="pl-4">
-                  <span className={charcoalFaint}>style:</span>{" "}
-                  <span>"clear, dependable"</span>
+                  <span className={charcoalFaint}>open_to:</span>{" "}
+                  <span>"remote full-time roles"</span>
                 </div>
                 <div className={charcoalStrong}>{"}"}</div>
               </div>
@@ -85,9 +91,10 @@ export function MinimalHome({
               <p
                 className={`max-w-2xl text-sm leading-relaxed md:text-[0.95rem] ${charcoalSoft}`}
               >
-                I ship web products with strong frontend craft, maintainable
-                backend logic, and product decisions that stay clear under
-                pressure.
+                I build AI-powered web and mobile products end to end: React and
+                TanStack frontends, Laravel, Node.js and FastAPI backends, LLM
+                features with RAG and agents, and CI/CD that ships them to
+                Docker and Kubernetes.
               </p>
 
               <div className="flex flex-wrap gap-2">
@@ -124,6 +131,8 @@ export function MinimalHome({
           </div>
         </div>
       </section>
+
+      <MinimalExperience />
 
       <section
         className={`${pageContainerClass} minimal-stack-item minimal-stack-item--static scroll-mt-28 md:scroll-mt-36`}
@@ -277,7 +286,8 @@ export function MinimalHome({
             <p
               className={`text-sm leading-relaxed md:text-[0.95rem] ${charcoalSoft}`}
             >
-              If the work feels aligned, email is the fastest path.
+              Open to full-time remote roles in full-stack, AI and
+              DevOps-focused engineering. Email is the fastest way to reach me.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               {CONTACT_LINKS.map((link) => (

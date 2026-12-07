@@ -112,7 +112,7 @@ export function Hero() {
             <span className="mx-0.5 inline-block whitespace-nowrap rounded-[1.25rem] border-[1.5px] border-ink bg-mint px-3 py-px shadow-[2px_2px_0_var(--color-ink)] rotate-[-1.2deg]">
               {PUBLIC_THEME_CONFIG.crayon.hero.support}
             </span>{' '}
-            crafting calm, considered software one careful detail at a time.
+            building AI-powered web and mobile products and shipping them to production.
           </div>
 
           <div

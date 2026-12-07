@@ -9,6 +9,8 @@ import { About } from './sections/about'
 import { Achievements } from './sections/achievements'
 import { Blog } from './sections/blog'
 import { Contact } from './sections/contact'
+import { Education } from './sections/education'
+import { Experience } from './sections/experience'
 import { Projects } from './sections/projects'
 import { Skills } from './sections/skills'
 
@@ -59,6 +61,8 @@ export function PortfolioPage({
       ) : (
         <>
           <About />
+          <Experience />
+          <Education />
           <Skills />
           <Projects items={projects} />
           <Achievements />

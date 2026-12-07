@@ -9,7 +9,7 @@ export function Achievements() {
   return (
     <SectionShell accent="achievements" id="achievements">
       <SectionHeader
-        description="A chapter of late nights, team effort, and 24-hour dopamine rushes. These hackathons shaped how I build, present, and grow under pressure."
+        description="Two national wins, a runner-up and a top-10 finish, and then organizing the SUST CSE Carnival 2026 hackathon myself."
         kicker="06 - wins"
         title="Hackathons that shaped me"
         underlineColor="var(--color-mint)"

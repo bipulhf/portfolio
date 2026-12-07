@@ -9,7 +9,7 @@ export function Skills() {
   return (
     <SectionShell accent="skills" id="skills">
       <SectionHeader
-        description="A small toolkit I trust deeply, with just enough range to move comfortably from interface details to backend systems."
+        description="What I use day to day across product, AI and infrastructure work."
         kicker="04 - toolkit"
         title="Tools I reach for"
         underlineColor="var(--color-yellow)"
