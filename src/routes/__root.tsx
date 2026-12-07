@@ -11,6 +11,8 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import themeControlsCss from "~/styles/theme-controls.css?url";
 import appCss from "~/styles/app.css?url";
+import journeyCss from "~/styles/journey.css?url";
+import studioCss from "~/styles/studio.css?url";
 import { AppProviders } from "~/components/app/app-providers";
 import { DefaultCatchBoundary } from "~/components/errors/default-catch-boundary";
 import { NotFound } from "~/components/errors/not-found";
@@ -21,29 +23,20 @@ import { getInitialPublicThemeFn } from "~/lib/server-fns/public-theme";
 import {
   DEFAULT_PUBLIC_THEME,
   isPublicTheme,
-  PUBLIC_THEME_FONT_STYLESHEETS,
+  PUBLIC_THEME_FONT_PRELOADS,
   type PublicTheme,
 } from "~/lib/public-theme";
 
-// Only the rendered theme's families are worth blocking the first paint for.
-// Preconnects cover both hosts so a theme switch does not pay for a cold
-// connection.
+// Fonts are bundled with the app CSS; preloading the active theme's first-screen
+// files lets text render in its real face without a late swap.
 function fontLinksFor(theme: PublicTheme) {
-  return [
-    { rel: "preconnect", href: "https://fonts.googleapis.com" },
-    {
-      rel: "preconnect",
-      href: "https://fonts.gstatic.com",
-      crossOrigin: "anonymous" as const,
-    },
-    { rel: "preconnect", href: "https://api.fontshare.com" },
-    {
-      rel: "preconnect",
-      href: "https://cdn.fontshare.com",
-      crossOrigin: "anonymous" as const,
-    },
-    { rel: "stylesheet", href: PUBLIC_THEME_FONT_STYLESHEETS[theme] },
-  ];
+  return PUBLIC_THEME_FONT_PRELOADS[theme].map((href) => ({
+    rel: "preload",
+    href,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous" as const,
+  }));
 }
 
 export const Route = createRootRoute({
@@ -87,6 +80,14 @@ export const Route = createRootRoute({
       { rel: "shortcut icon", href: "/favicon.png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       ...fontLinksFor(loaderData?.initialTheme ?? DEFAULT_PUBLIC_THEME),
+      // The studio shell and journey load lazily; linking their CSS up front
+      // when the page is rendered in that theme keeps the first paint styled.
+      ...(loaderData?.initialTheme === "studio"
+        ? [
+            { rel: "stylesheet", href: studioCss },
+            { rel: "stylesheet", href: journeyCss },
+          ]
+        : []),
     ],
   }),
   errorComponent: DefaultCatchBoundary,

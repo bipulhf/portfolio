@@ -21,13 +21,10 @@ export function themeOnlyClass(theme: PublicTheme) {
   return `theme-only-${theme}`;
 }
 
-// Each theme uses its own type families, so only the active one belongs in the
-// critical path. The other sheet is added by the client when the theme flips.
-export const PUBLIC_THEME_FONT_STYLESHEETS: Record<PublicTheme, string> = {
-  crayon:
-    "https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Patrick+Hand&family=Nunito:wght@400;600;700;800&display=swap",
-  studio:
-    "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800&f[]=satoshi@400,500,700,900&display=swap",
-  minimal:
-    "https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800&f[]=satoshi@400,500,700,900&display=swap",
+// Fonts are self-hosted (src/styles/fonts.css). These are the files each
+// theme's first screen needs, preloaded so text does not repaint late.
+export const PUBLIC_THEME_FONT_PRELOADS: Record<PublicTheme, readonly string[]> = {
+  crayon: [],
+  studio: ["/fonts/satoshi-400.woff2", "/fonts/cabinet-grotesk-700.woff2"],
+  minimal: ["/fonts/satoshi-400.woff2"],
 };

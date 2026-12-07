@@ -39,17 +39,24 @@ export function Hero() {
               )}
             >
               <div className="portrait-blob-mask relative aspect-[1/1.06] overflow-hidden rounded-[42%_58%_52%_48%/34%_40%_60%_66%] border-2 border-ink bg-[radial-gradient(circle_at_20%_18%,rgba(255,229,122,0.25),transparent_18%),radial-gradient(circle_at_82%_20%,rgba(169,212,236,0.24),transparent_20%),linear-gradient(180deg,rgba(255,255,255,0.32),transparent_28%)] shadow-[inset_0_-0.375rem_0_rgba(46,61,58,0.08)]">
-                <img
-                  alt={PUBLIC_THEME_CONFIG.crayon.hero.artAlt}
-                  className="block h-full w-full scale-[1.02] object-cover object-center transition-transform duration-700 ease-out-soft hover:scale-[1.045]"
-                  fetchPriority="high"
-                  height={900}
-                  loading="eager"
-                  sizes="(min-width: 1024px) 26rem, (min-width: 640px) 22rem, 19.5rem"
-                  src={PUBLIC_THEME_CONFIG.crayon.hero.artSrc}
-                  srcSet="/my-image-450.webp 450w, /my-image-640.webp 640w, /my-image.webp 900w"
-                  width={900}
-                />
+                <picture>
+                  <source
+                    sizes="(min-width: 1024px) 26rem, (min-width: 640px) 22rem, 19.5rem"
+                    srcSet="/my-image-450.avif 450w, /my-image-640.avif 640w, /my-image.avif 900w"
+                    type="image/avif"
+                  />
+                  <img
+                    alt={PUBLIC_THEME_CONFIG.crayon.hero.artAlt}
+                    className="block h-full w-full scale-[1.02] object-cover object-center transition-transform duration-700 ease-out-soft hover:scale-[1.045]"
+                    fetchPriority="high"
+                    height={900}
+                    loading="eager"
+                    sizes="(min-width: 1024px) 26rem, (min-width: 640px) 22rem, 19.5rem"
+                    src={PUBLIC_THEME_CONFIG.crayon.hero.artSrc}
+                    srcSet="/my-image-450.webp 450w, /my-image-640.webp 640w, /my-image.webp 900w"
+                    width={900}
+                  />
+                </picture>
               </div>
             </div>
 
