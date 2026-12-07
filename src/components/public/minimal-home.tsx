@@ -82,8 +82,8 @@ export function MinimalHome({
                   <span>["full-stack", "ai", "ci/cd"]</span>,
                 </div>
                 <div className="pl-4">
-                  <span className={charcoalFaint}>open_to:</span>{" "}
-                  <span>"remote full-time roles"</span>
+                  <span className={charcoalFaint}>collaborate_on:</span>{" "}
+                  <span>["products", "ai systems", "teams"]</span>
                 </div>
                 <div className={charcoalStrong}>{"}"}</div>
               </div>
@@ -286,8 +286,8 @@ export function MinimalHome({
             <p
               className={`text-sm leading-relaxed md:text-[0.95rem] ${charcoalSoft}`}
             >
-              Open to full-time remote roles in full-stack, AI and
-              DevOps-focused engineering. Email is the fastest way to reach me.
+              Let&apos;s collaborate on a product, an AI system or a team
+              that ships. Email is the fastest way to reach me.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               {CONTACT_LINKS.map((link) => (

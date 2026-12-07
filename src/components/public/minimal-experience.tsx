@@ -1,6 +1,7 @@
 import {
   EDUCATION_ITEMS,
   EXPERIENCE_ITEMS,
+  TEAMWORK_NOTE,
 } from "~/components/portfolio/lib/content";
 import { pageContainerClass } from "~/components/portfolio/lib/styles";
 import { MinimalWindowControls } from "~/components/public/minimal-window-controls";
@@ -59,6 +60,7 @@ export function MinimalExperience() {
           <span>experience</span>
         </div>
         <div className="px-5 py-6 md:px-6 md:py-7">
+          <p className={`mb-6 text-sm leading-7 ${charcoalFaint}`}>{`// ${TEAMWORK_NOTE}`}</p>
           <ul>
             {EXPERIENCE_ITEMS.map((entry) => (
               <EntryRow entry={entry} key={entry.role + entry.place} />

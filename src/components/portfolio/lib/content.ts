@@ -12,9 +12,9 @@ export const EXPERIENCE_ITEMS = [
     place: "InfancyIT Ltd. · Sylhet",
     when: "Apr 2026 — Present",
     bullets: [
-      "Lead developer of the SUST Council System (880+ commits), a Laravel 13 and TanStack Start platform for the Syndicate, Academic Council and Board of Advanced Studies",
+      "Lead development of a governance platform for a public university's councils with the team, across 880+ commits (Laravel 13, TanStack Start, 260+ API routes, 120+ tests)",
       "Moved PDF rendering and meeting emails to queue workers; deployed backend, worker, PDF and web services with Docker Compose and Dokploy",
-      "Co-developed SUST's eSign clearance and MySUST portals across 5 services, adding S3 storage, credit checks and payroll reports",
+      "Co-developed university clearance and student and staff portals across 5 services, adding S3 storage, credit checks and payroll reports",
     ],
   },
   {
@@ -22,9 +22,9 @@ export const EXPERIENCE_ITEMS = [
     place: "app-concept.com GmbH · Remote, Germany",
     when: "Nov 2024 — Present",
     bullets: [
-      "Main author of C-AR, a SaaS for car dealers (1,100+ commits): AI studio backgrounds, mobile.de sync, Stripe credit billing and a dealer website builder",
+      "Main contributor to a SaaS for car dealers (1,100+ commits): AI studio backgrounds, marketplace sync, Stripe credit billing and a dealer website builder",
       "Designed a Kafka + Celery pipeline dispatching 8 LLM workflows for vendor RFQs, quote comparison and mailbox triage",
-      "Built RoleMatch alone in 9 days: an AI skill-assessment platform with an adaptive question router and an LLM evaluation harness",
+      "Shipped an AI skill-assessment platform in a 9-day sprint, with an adaptive question router and an LLM evaluation harness",
     ],
   },
   {
@@ -32,8 +32,8 @@ export const EXPERIENCE_ITEMS = [
     place: "APYZ Ventures · Remote",
     when: "Jul 2026 — Present",
     bullets: [
-      "Wrote the Laravel 13 backend of a telecaller sales CRM with Reverb WebSockets, Claude and WhatsApp Cloud API; own its Next.js 16 frontend",
-      "Built an offline-first Flutter delivery app and a 3D shareholder AGM site, shipped to GKE through GitHub Actions",
+      "Wrote the first backend of a telecaller sales CRM with Reverb WebSockets, Claude and WhatsApp Cloud API, and own its Next.js 16 frontend",
+      "Built an offline-first Flutter delivery app and a 3D shareholder meeting site, shipped to GKE through GitHub Actions",
     ],
   },
   {
@@ -41,12 +41,16 @@ export const EXPERIENCE_ITEMS = [
     place: "InfancyIT Ltd. · Sylhet",
     when: "Jun 2024 — Mar 2026",
     bullets: [
-      "Built the SUST Research Center grant management portal almost alone (383 of 385 commits) on Express, Prisma and Next.js",
+      "Built a research grant management portal covering applications, reviewer evaluations, agreements and bank advice on Express, Prisma and Next.js",
       "Added a pooled Puppeteer PDF service and a GitHub Actions CI pipeline running unit, integration and frontend tests",
-      "Built Shopify merchant apps and the SUST guest house booking system with campus single sign-on",
+      "Built Shopify merchant apps and a campus guest house booking system with single sign-on",
     ],
   },
 ] as const;
+
+/** Shown with the experience timeline on every theme. */
+export const TEAMWORK_NOTE =
+  "I do my best work in teams: reviewing each other's code, sharing ownership of releases, and keeping handoffs clear across time zones.";
 
 export const EDUCATION_ITEMS = [
   {

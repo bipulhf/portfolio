@@ -127,7 +127,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
     meta: SITE_META,
     nav: {
       ctaHref: "/#contact",
-      ctaLabel: "Open to remote roles",
+      ctaLabel: "Let's collaborate",
       links: [
         { href: "/#about", label: "About" },
         { href: "/#experience", label: "Experience" },
