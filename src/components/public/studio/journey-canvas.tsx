@@ -14,7 +14,7 @@ function canUseWebGL() {
 }
 
 /**
- * The 3D road behind the journey. The page is complete without it: the
+ * The 3D river behind the journey. The page is complete without it: the
  * painted backdrop and every station's text are already there. three.js is
  * only fetched once the visitor starts interacting, so first paint and the
  * main thread stay free on load.

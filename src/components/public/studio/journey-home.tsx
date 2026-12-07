@@ -10,7 +10,7 @@ import "~/styles/journey.css";
 
 const TOTAL = JOURNEY_STATIONS.length;
 
-/** Inline hills and sky, painted before (or instead of) the 3D road. */
+/** Inline hills, river and sky, painted before (or instead of) the 3D river. */
 function PaintedBackdrop() {
   return (
     <div aria-hidden="true" className="journey-backdrop">
@@ -19,7 +19,7 @@ function PaintedBackdrop() {
         <path d="M0 250 Q180 170 360 220 T720 200 T1080 230 T1440 190 V400 H0Z" fill="#7f9f8e" />
         <path d="M0 300 Q240 230 480 280 T960 260 T1440 290 V400 H0Z" fill="#5e8a5c" />
         <path d="M0 350 Q300 300 620 340 T1240 330 T1440 340 V400 H0Z" fill="#46703f" />
-        <path d="M690 400 Q700 340 720 300 Q740 340 750 400Z" fill="#d9bc86" />
+        <path d="M560 400 Q660 350 700 320 Q716 306 730 300 Q744 306 760 320 Q800 350 900 400Z" fill="#5c97ad" />
       </svg>
     </div>
   );
@@ -160,9 +160,9 @@ export default function JourneyHome({
           <p className="journey-eyebrow">Full-stack &amp; AI engineer · Dhaka, Bangladesh</p>
           <h1>Md. Shahiduzzaman Bipul</h1>
           <p className="journey-hero__lead">
-            I build AI-powered web and mobile products and ship them to production. This is the road
+            I build AI-powered web and mobile products and ship them to production. This is the journey
             so far: a campus in Sylhet, a run of hackathons, and three teams across Bangladesh and
-            Germany. Scroll to walk it with me.
+            Germany. Scroll to sail it with me.
           </p>
           <ul aria-label="At a glance" className="journey-stats">
             <li>
@@ -188,7 +188,7 @@ export default function JourneyHome({
           </div>
         </div>
         <p aria-hidden="true" className="journey-hint">
-          Scroll to walk the road
+          Scroll to set sail
         </p>
       </section>
 

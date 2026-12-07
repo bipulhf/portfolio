@@ -1,4 +1,4 @@
-// The Studio 3D journey: Bipul's real timeline as stations along one road.
+// The Studio 3D journey: Bipul's real timeline as stops along one river.
 // Text here is rendered as plain HTML first (SEO, no-WebGL, reduced motion);
 // the 3D world only places a landmark for each station.
 
@@ -28,7 +28,7 @@ export type JourneyStation = Readonly<{
   facts: readonly string[];
   links?: readonly JourneyLink[];
   landmark: LandmarkKind;
-  /** Which side of the road the landmark stands on. */
+  /** Which bank of the river the landmark stands on. */
   side: -1 | 1;
 }>;
 
@@ -85,8 +85,8 @@ export const JOURNEY_STATIONS: readonly (JourneyStation & { chapter: JourneyChap
     when: "Jun 2024",
     place: "InfancyIT Ltd. · Sylhet",
     title: "First job, among the tea hills.",
-    body: "As a trainee software engineer I built the SUST Research Center grant portal almost alone: applications, reviewer scoring, agreements and bank advice. I added a pooled PDF service and CI that runs unit, database and frontend tests on every push.",
-    facts: ["383 of 385 commits on the grant portal", "Express, Prisma, Next.js", "Shopify apps and a guest house booking system"],
+    body: "As a trainee software engineer I built a research grant management portal for the university: applications, reviewer scoring, agreements and bank advice. I added a pooled PDF service and CI that runs unit, database and frontend tests on every push.",
+    facts: ["Express, Prisma, Next.js", "CI on every push", "Shopify apps and a booking system"],
     landmark: "tea",
     side: -1,
   },
@@ -108,7 +108,7 @@ export const JOURNEY_STATIONS: readonly (JourneyStation & { chapter: JourneyChap
     when: "Nov 2024",
     place: "app-concept.com GmbH · Remote, Germany",
     title: "Shipping a SaaS for car dealers.",
-    body: "I became the main author of C-AR, a SaaS for car dealers: AI studio backgrounds for vehicle photos, mobile.de sync, Stripe credit billing and a website builder. Later came a Kafka and Celery pipeline running 8 LLM workflows, and RoleMatch, an AI skill-assessment platform I built alone in 9 days.",
+    body: "I'm a main contributor to a SaaS for car dealers: AI studio backgrounds for vehicle photos, marketplace sync, Stripe credit billing and a website builder. Later came a Kafka and Celery pipeline running 8 LLM workflows, and an AI skill-assessment platform shipped in a 9-day sprint.",
     facts: ["1,100+ commits over two years", "OpenAI, Anthropic and Gemini in production", "Playwright end-to-end tests"],
     landmark: "house",
     side: -1,
@@ -143,7 +143,7 @@ export const JOURNEY_STATIONS: readonly (JourneyStation & { chapter: JourneyChap
     when: "Apr 2026",
     place: "InfancyIT Ltd. · Full-Stack Developer",
     title: "The system a university governs with.",
-    body: "I lead development of the SUST Council System, used by the Syndicate, Academic Council and Board of Advanced Studies. Resolutions render to PDF on queue workers, and it ships with Docker Compose and Dokploy as separate backend, worker, PDF and web services.",
+    body: "With the team, I lead development of the platform a public university's councils use for meetings and resolutions. Resolutions render to PDF on queue workers, and it ships with Docker Compose and Dokploy as separate backend, worker, PDF and web services.",
     facts: ["880+ commits", "260+ API routes, 120+ tests", "Laravel 13 and TanStack Start"],
     landmark: "council",
     side: 1,
@@ -154,9 +154,8 @@ export const JOURNEY_STATIONS: readonly (JourneyStation & { chapter: JourneyChap
     when: "Jul 2026",
     place: "APYZ Ventures · Remote",
     title: "A product group, end to end.",
-    body: "I wrote the first backend of a telecaller sales CRM with live call queues, Claude and WhatsApp, owned the frontend of the group's finance ERP, built an offline-first Flutter delivery app, and made a 3D shareholder AGM site. All of it ships to Google Kubernetes Engine through GitHub Actions.",
+    body: "I wrote the first backend of a telecaller sales CRM with live call queues, Claude and WhatsApp, own the frontend of the group's finance ERP, and built an offline-first Flutter delivery app and a 3D shareholder meeting site. All of it ships to Google Kubernetes Engine through GitHub Actions.",
     facts: ["Laravel 13, Next.js 16, Flutter", "Kubernetes (GKE) deploys"],
-    links: [{ label: "The AGM site", href: "https://agm.apyzventures.com" }],
     landmark: "tower",
     side: -1,
   },
@@ -193,8 +192,8 @@ export const JOURNEY_STATIONS: readonly (JourneyStation & { chapter: JourneyChap
     when: "Today",
     place: "Dhaka, Bangladesh · GMT+6",
     title: "The next stop could be your team.",
-    body: "I'm looking for a full-time remote role in full-stack, AI or DevOps-focused engineering, and I enjoy building products with founders. Bengali is my first language; I work professionally in English.",
-    facts: ["Open to remote full-time roles", "GMT+6, overlaps with Europe and Asia"],
+    body: "I'd like to collaborate with teams and founders on full-stack products, AI systems and the infrastructure behind them. I do my best work in a team: reviewing code, sharing releases, keeping handoffs clear. Bengali is my first language; I work professionally in English.",
+    facts: ["Collaborating remotely with teams", "GMT+6, overlaps with Europe and Asia"],
     links: [
       { label: "Email me", href: "mailto:bipulhf@gmail.com" },
       { label: "LinkedIn", href: "https://www.linkedin.com/in/bipulhf" },
@@ -205,5 +204,5 @@ export const JOURNEY_STATIONS: readonly (JourneyStation & { chapter: JourneyChap
   },
 ];
 
-/** Distance between stations along the road, in world units. */
+/** Distance between stations along the river, in world units. */
 export const STATION_SPACING = 22;

@@ -10,7 +10,7 @@ import {
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   PointLight,
   SRGBColorSpace,
   SphereGeometry,
@@ -20,6 +20,7 @@ import {
   type Material,
 } from "three";
 import type { LandmarkKind } from "./journey-data";
+import { surfaceBump } from "./journey-textures";
 
 export type Animate = (time: number) => void;
 
@@ -29,13 +30,13 @@ type Kit = Readonly<{
 }>;
 
 // One material per colour keeps draw state small and lets everything share.
-const solidCache = new Map<string, MeshLambertMaterial>();
+const solidCache = new Map<string, MeshStandardMaterial>();
 const glowCache = new Map<string, MeshBasicMaterial>();
 
 function solid(color: string) {
   let material = solidCache.get(color);
   if (!material) {
-    material = new MeshLambertMaterial({ color, flatShading: true });
+    material = new MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, bumpMap: surfaceBump(), bumpScale: 0.6 });
     solidCache.set(color, material);
   }
   return material;
@@ -44,7 +45,8 @@ function solid(color: string) {
 function glow(color: string) {
   let material = glowCache.get(color);
   if (!material) {
-    material = new MeshBasicMaterial({ color });
+    // Brighter than white so the bloom pass picks lamps up at dusk and night.
+    material = new MeshBasicMaterial({ color: new Color(color).multiplyScalar(2.2), toneMapped: false });
     glowCache.set(color, material);
   }
   return material;
@@ -99,7 +101,7 @@ function person(parent: Group, x: number, z: number, color: string) {
 // ---------------------------------------------------------------------------
 
 const SIGNS: Readonly<Record<string, readonly [string, string]>> = {
-  gate: ["Md. Shahiduzzaman Bipul", "The journey · 2022 to today"],
+  gate: ["Md. Shahiduzzaman Bipul", "The river · 2022 to today"],
   campus: ["SUST", "CSE · 2022"],
   "first-hackathons": ["First hackathons", "2023"],
   codesamurai: ["CodeSamurai", "8th of 100+"],
@@ -108,11 +110,11 @@ const SIGNS: Readonly<Record<string, readonly [string, string]>> = {
   "app-concept": ["app-concept GmbH", "Germany · 2024"],
   hacktheai: ["HackTheAI · Solvio", "Runner-up · 2025"],
   oxfam: ["Climate Action", "Champions · 2025"],
-  council: ["SUST Council", "Lead dev · 2026"],
+  council: ["InfancyIT", "Full-stack · 2026"],
   apyz: ["APYZ Ventures", "2026"],
   carnival: ["CSE Carnival", "Organizer · 2026"],
   "own-products": ["The workshop", "Jotno · Tick & Taka"],
-  today: ["Open to work", "Let's talk"],
+  today: ["Let's collaborate", "Say hello"],
 };
 
 function signTexture(title: string, subtitle: string) {
@@ -146,27 +148,30 @@ function signTexture(title: string, subtitle: string) {
   return texture;
 }
 
-export function buildSign(id: string) {
+export function buildSign(id: string, posts = true) {
   const [title, subtitle] = SIGNS[id] ?? [id, ""];
   const group = new Group();
-  box(group, 0.18, 2.2, 0.18, "#5a3d28", -1.55, 0, 0);
-  box(group, 0.18, 2.2, 0.18, "#5a3d28", 1.55, 0, 0);
-  const face = new MeshBasicMaterial({ map: signTexture(title, subtitle) });
+  if (posts) {
+    box(group, 0.18, 2.2, 0.18, "#5a3d28", -1.55, 0, 0);
+    box(group, 0.18, 2.2, 0.18, "#5a3d28", 1.55, 0, 0);
+  }
+  const face = new MeshBasicMaterial({ map: signTexture(title, subtitle), toneMapped: false });
   add(group, new BoxGeometry(3.6, 1.58, 0.12), face, 0, 2.1, 0.05);
   return group;
 }
 
 // ---------------------------------------------------------------------------
-// Landmarks. Each faces +Z; the engine turns it toward the road.
+// Landmarks. Each faces +Z; the engine turns it toward the river.
 // ---------------------------------------------------------------------------
 
+/** A bamboo arch across the river where the journey starts. */
 function gate(kit: Kit) {
   const g = kit.group;
-  box(g, 0.7, 6, 0.7, "#7a5236", -4.2, 0, 0);
-  box(g, 0.7, 6, 0.7, "#7a5236", 4.2, 0, 0);
-  box(g, 10, 0.6, 0.9, "#5a3d28", 0, 5.6, 0);
-  for (let i = 0; i < 9; i++) {
-    add(g, new SphereGeometry(0.14, 6, 4), glow(i % 2 ? "#ffd98a" : "#ffb16b"), -3.6 + i * 0.9, 5.4, 0.5);
+  box(g, 0.5, 8, 0.5, "#a7864f", -9.5, -1.6, 0);
+  box(g, 0.5, 8, 0.5, "#a7864f", 9.5, -1.6, 0);
+  box(g, 20, 0.4, 0.5, "#8a6a3a", 0, 6.1, 0);
+  for (let i = 0; i < 19; i++) {
+    add(g, new SphereGeometry(0.14, 6, 4), glow(i % 2 ? "#ffd98a" : "#ffb16b"), -9 + i, 5.85, 0.35);
   }
 }
 
@@ -188,7 +193,7 @@ function tent(kit: Kit) {
   const g = kit.group;
   const shell = new ConeGeometry(4.2, 4.4, 4, 1, true);
   shell.rotateY(Math.PI / 4);
-  add(g, shell, new MeshLambertMaterial({ color: "#e07a4f", flatShading: true, side: DoubleSide }), 0, 2.2, 0);
+  add(g, shell, new MeshStandardMaterial({ color: "#e07a4f", roughness: 0.85, side: DoubleSide }), 0, 2.2, 0);
   box(g, 3.2, 0.8, 1.2, "#7a5236", 0, 0, 2.4);
   for (const x of [-0.9, 0.2, 1.1]) {
     box(g, 0.7, 0.05, 0.5, "#30343f", x, 0.82, 2.3);
@@ -215,7 +220,7 @@ function podium(kit: Kit) {
     [new Vector2(0, 0), new Vector2(0.45, 0), new Vector2(0.12, 0.25), new Vector2(0.1, 0.7), new Vector2(0.55, 1), new Vector2(0.62, 1.6), new Vector2(0, 1.6)],
     16,
   );
-  const trophy = add(g, cup, new MeshLambertMaterial({ color: "#f2b632", emissive: new Color("#6b4a00") }), 0, 2.4, 0);
+  const trophy = add(g, cup, new MeshStandardMaterial({ color: "#f2b632", emissive: new Color("#6b4a00") }), 0, 2.4, 0);
   kit.animations.push((time) => {
     trophy.rotation.y = time * 0.6;
   });
@@ -297,7 +302,7 @@ function climate(kit: Kit) {
     roof(g, 2.2, 1, 2, "#6c8d5a", x, 1.4, z);
   }
   const pond = new CylinderGeometry(2.4, 2.4, 0.08, 18);
-  add(g, pond, new MeshLambertMaterial({ color: "#5aa3c9" }), -0.5, 0.05, -3.6);
+  add(g, pond, new MeshStandardMaterial({ color: "#5aa3c9" }), -0.5, 0.05, -3.6);
 }
 
 function council(kit: Kit) {
