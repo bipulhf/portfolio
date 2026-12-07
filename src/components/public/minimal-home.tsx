@@ -28,7 +28,7 @@ export function MinimalHome({
     "Prisma",
   ];
   const profileRows = [
-    ["Focus", "Frontend, product, systems"],
+    ["Focus", "Full-stack, AI, CI/CD"],
     ["Base", "Dhaka, Bangladesh"],
     ["Style", "Clear logic, calm UI"],
   ] as const;
@@ -73,7 +73,7 @@ export function MinimalHome({
                 </div>
                 <div className="pl-4">
                   <span className={charcoalFaint}>focus:</span>{" "}
-                  <span>["frontend", "product", "systems"]</span>,
+                  <span>["full-stack", "ai", "ci/cd"]</span>,
                 </div>
                 <div className="pl-4">
                   <span className={charcoalFaint}>style:</span>{" "}

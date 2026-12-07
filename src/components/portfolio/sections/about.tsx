@@ -20,9 +20,9 @@ export function About() {
         >
           <div className="absolute left-8 top-[-0.875rem] size-7 rounded-full border-2 border-ink bg-peach shadow-[inset_-2px_-3px_0_rgba(46,61,58,0.2)]" />
           <p className="type-copy-strong">
-            I build web products that aim to feel clear from the first click. The work I enjoy
-            most sits between product thinking and engineering craft: shaping the interface,
-            structuring the logic, and making the whole thing feel dependable.
+            I'm a full-stack engineer with 2.5+ years of building AI-powered web and mobile
+            products, from TypeScript and React frontends to Laravel, Node.js and FastAPI
+            backends, with LLMs, RAG and agent pipelines wired in where they actually help.
           </p>
           <p className="type-copy-strong mt-3.5">
             Hackathons taught me how to move fast, explain ideas clearly, and build under
@@ -30,18 +30,18 @@ export function About() {
             details, and leave the code easier to work with than I found it.
           </p>
           <p className="type-copy-strong mt-3.5">
-            I care about readable code, thoughtful UX, and products that feel steady rather than
-            noisy. That is usually the thread running through everything I make.
+            I ship through GitHub Actions, Docker, Dokploy and Kubernetes, and I care about
+            readable code, thoughtful UX, and products that feel steady rather than noisy.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 min-[30rem]:grid-cols-2 sm:gap-4.5" data-reveal-sequence>
           {[
-            ['6', 'hackathons featured'],
-            ['Web', 'product focus'],
-            ['UI', 'frontend strength'],
-            ['Systems', 'backend mindset'],
-            ['Calm', 'build style'],
+            ['2.5+', 'years shipping'],
+            ['2', 'national hackathon wins'],
+            ['AI', 'LLMs, RAG, agents'],
+            ['CI/CD', 'Docker to GKE'],
+            ['3', 'concurrent roles'],
           ].map(([value, label], index) => (
             <div
               className={`${statTones[index]} ${surfaceCardClass} reveal-pop rounded-[1.125rem] border-2 border-ink p-4 text-center shadow-crayon-sm ${index === 0 ? 'min-[30rem]:col-span-2 min-[30rem]:px-5 min-[30rem]:py-5' : ''}`}

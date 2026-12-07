@@ -8,41 +8,54 @@ export const NAV_LINKS = [
 
 export const EXPERIENCE_ITEMS = [
   {
-    role: "Software Engineer",
-    place: "InfancyIT Ltd.",
-    when: "2023 — Present",
+    role: "Full-Stack Developer",
+    place: "InfancyIT Ltd. · Sylhet",
+    when: "Apr 2026 — Present",
     bullets: [
-      "Building and maintaining product features end-to-end",
-      "Shipping reliable backend services and clean APIs",
-      "Mentoring teammates and improving engineering practices",
+      "Lead developer of the SUST Council System (880+ commits), a Laravel 13 and TanStack Start platform for the Syndicate, Academic Council and Board of Advanced Studies",
+      "Moved PDF rendering and meeting emails to queue workers; deployed backend, worker, PDF and web services with Docker Compose and Dokploy",
+      "Co-developed SUST's eSign clearance and MySUST portals across 5 services, adding S3 storage, credit checks and payroll reports",
     ],
   },
   {
-    role: "Junior Developer",
-    place: "Previous Role · Placeholder",
-    when: "2022 — 2023",
+    role: "Full-Stack Developer",
+    place: "app-concept.com GmbH · Remote, Germany",
+    when: "Nov 2024 — Present",
     bullets: [
-      "Worked across the stack on web applications",
-      "Contributed to internal tooling and design systems",
+      "Main author of C-AR, a SaaS for car dealers (1,100+ commits): AI studio backgrounds, mobile.de sync, Stripe credit billing and a dealer website builder",
+      "Designed a Kafka + Celery pipeline dispatching 8 LLM workflows for vendor RFQs, quote comparison and mailbox triage",
+      "Built RoleMatch alone in 9 days: an AI skill-assessment platform with an adaptive question router and an LLM evaluation harness",
     ],
   },
   {
-    role: "Freelance & Open Source",
-    place: "Various",
-    when: "2021 — 2022",
-    bullets: ["Small client projects, side experiments, and OSS contributions"],
+    role: "Full-Stack Developer (Contract)",
+    place: "APYZ Ventures · Remote",
+    when: "Jul 2026 — Present",
+    bullets: [
+      "Wrote the Laravel 13 backend of a telecaller sales CRM with Reverb WebSockets, Claude and WhatsApp Cloud API; own its Next.js 16 frontend",
+      "Built an offline-first Flutter delivery app and a 3D shareholder AGM site, shipped to GKE through GitHub Actions",
+    ],
+  },
+  {
+    role: "Trainee Software Engineer",
+    place: "InfancyIT Ltd. · Sylhet",
+    when: "Jun 2024 — Mar 2026",
+    bullets: [
+      "Built the SUST Research Center grant management portal almost alone (383 of 385 commits) on Express, Prisma and Next.js",
+      "Added a pooled Puppeteer PDF service and a GitHub Actions CI pipeline running unit, integration and frontend tests",
+      "Built Shopify merchant apps and the SUST guest house booking system with campus single sign-on",
+    ],
   },
 ] as const;
 
 export const EDUCATION_ITEMS = [
   {
-    role: "B.Sc. in Computer Science",
-    when: "SUST",
+    role: "B.Sc. in Computer Science and Engineering",
+    when: "2022 — 2026",
     place: "Shahjalal University of Science and Technology",
     bullets: [
-      "Specialized coursework in algorithms, systems, and software engineering",
-      "Active in programming contests and university tech clubs",
-      "Final year project — placeholder for your thesis or capstone",
+      "GPA 3.54 / 4.0",
+      "Main organizer of the SUST CSE Carnival 2026 Hackathon and builder of its AI-agent judging kit",
     ],
   },
 ] as const;
@@ -50,19 +63,23 @@ export const EDUCATION_ITEMS = [
 export const SKILL_CATEGORIES = [
   {
     title: "Languages",
-    tags: ["JavaScript", "TypeScript", "Java"],
+    tags: ["TypeScript", "JavaScript", "Python", "PHP", "Go", "Rust", "Dart", "SQL"],
   },
   {
-    title: "Frontend",
-    tags: ["React", "Next.js", "Tanstack Start", "Zustand", "Tailwind CSS"],
+    title: "Frontend & Mobile",
+    tags: ["React", "Next.js", "TanStack Start", "Tailwind CSS", "React Native", "Expo", "Flutter"],
   },
   {
     title: "Backend",
-    tags: ["Node.js", "Express", "SQL", "Spring Boot"],
+    tags: ["Node.js", "Hono", "Express", "Laravel", "FastAPI", "Spring Boot", "PostgreSQL", "Redis", "Kafka", "Celery"],
   },
   {
-    title: "Tools",
-    tags: ["Git", "Docker", "GitHub Actions"],
+    title: "AI",
+    tags: ["OpenAI", "Claude", "Gemini", "RAG", "pgvector", "AI Agents", "LLM Evaluation"],
+  },
+  {
+    title: "DevOps",
+    tags: ["GitHub Actions", "Docker", "Kubernetes (GKE)", "Dokploy", "Nginx", "Blue-Green Deploys"],
   },
 ] as const;
 
@@ -78,7 +95,7 @@ export const ACHIEVEMENT_ITEMS = [
   },
   {
     title: "CodeSamurai 2024",
-    meta: "8th place · smart waste management system",
+    meta: "8th of 100+ teams · EcoSync waste management",
     icon: "8",
     summary:
       "My first onsite hackathon. I worked on a smart waste management system designed to make collection more data-driven, and seeing the product work in a live competition made it unforgettable.",
@@ -87,7 +104,7 @@ export const ACHIEVEMENT_ITEMS = [
   },
   {
     title: "Leading University Hackathon",
-    meta: "Champions · AI meeting scheduler",
+    meta: "Champions · 2024 · AI meeting scheduler",
     icon: "1st",
     summary:
       "I led the frontend for an AI meeting scheduler that matched time slots to user needs. A strong product demo and clear presentation helped turn it into a championship win.",
@@ -96,7 +113,7 @@ export const ACHIEVEMENT_ITEMS = [
   },
   {
     title: "HackTheAI",
-    meta: "Runner-up · creator toolkit",
+    meta: "Runner-up · 2025 · creator toolkit",
     icon: "2nd",
     summary:
       "I helped build a creator toolkit that generated video ideas from trends, comments, and competitor signals. The product also included thumbnail generation, sentiment analysis, and calendar-based scheduling.",
@@ -105,19 +122,19 @@ export const ACHIEVEMENT_ITEMS = [
   },
   {
     title: "Solvio Hackathon",
-    meta: "Honorable mention · autism support system",
+    meta: "Honorable mention · 2025 · autism support system",
     icon: "HM",
     summary:
-      "I handled deployment for a system focused on autism identification and gamified therapy. My role was keeping 18 services stable and running reliably throughout the event.",
+      "I handled deployment for a system focused on autism identification and gamified therapy. My role was deploying 18 Spring Boot microservices on DigitalOcean and keeping them stable and running reliably throughout the event.",
     href: "https://github.com/TajulTarek/NeuroNurture-Solvio",
     linkLabel: "View the project",
   },
   {
     title: "AI Meets Climate Action",
-    meta: "Champions · Oxfam Bangladesh",
+    meta: "Champions · Oxfam Bangladesh · 2025",
     icon: "1st",
     summary:
-      "My final hackathon win. I worked on a voice reporting system where people could call a toll-free number, and the product turned those reports into structured data for an interactive climate dashboard.",
+      "A Bengali voice reporting pipeline: people call a toll-free number, and the system turns spoken reports into structured climate data for an interactive dashboard, backed by Whisper fine-tuning.",
     href: "https://github.com/bipulhf/oxfam-voice",
     linkLabel: "View the project",
   },

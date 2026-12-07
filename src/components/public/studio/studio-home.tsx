@@ -761,9 +761,9 @@ export default function StudioHome({
               <>
                 <h2>Hello, I’m Bipul.</h2>
                 <p className="studio-inspector__lead">
-                  Software engineer in Dhaka, Bangladesh crafting calm,
-                  dependable web software across frontend interfaces and backend
-                  systems.
+                  Full-stack engineer in Dhaka, Bangladesh with 2.5+ years
+                  building AI-powered web and mobile products and shipping them
+                  through CI/CD.
                 </p>
 
                 <div className="studio-section-block">
