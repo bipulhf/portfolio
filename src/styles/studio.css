@@ -425,11 +425,33 @@
   color: var(--studio-ink);
   font-size: 2rem;
 }
-.studio-footer > a:last-child {
+.studio-footer__who {
+  display: grid;
+  gap: 0.2rem;
+}
+.studio-footer__who strong {
+  color: var(--studio-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.studio-footer__links {
+  display: flex;
+  gap: 1.25rem;
   margin-left: auto;
+}
+.studio-footer__links a,
+.studio-footer__top {
   min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
+  color: var(--studio-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.studio-footer__links a:hover,
+.studio-footer__top:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 .studio-site .public-theme-toggle-dock .public-theme-toggle {
   background: rgba(252, 250, 255, 0.92);

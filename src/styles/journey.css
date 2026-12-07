@@ -22,12 +22,17 @@
   background: rgb(247 243 234 / 0.92);
   box-shadow: 0 10px 30px rgb(10 16 30 / 0.18);
 }
+/* Outro and footer cover the fixed scene and chapter rail edge to edge: the
+   footer's box is the narrow container, so its paint is stretched sideways. */
 .studio-site:has(.journey) .studio-footer {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   margin-top: 0;
-  padding-block: 2rem 5rem;
+  padding-block: 2.25rem 6rem;
+  border-top: 1px solid rgb(41 57 54 / 0.12);
   background: var(--studio-paper);
+  box-shadow: 0 0 0 100vmax var(--studio-paper);
+  clip-path: inset(0 -100vmax);
 }
 
 /* ---- scene layers ------------------------------------------------------- */
@@ -336,7 +341,7 @@
 
 .journey-outro {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   padding: 6rem 0 4rem;
   background: var(--studio-paper);
   color: var(--studio-ink);

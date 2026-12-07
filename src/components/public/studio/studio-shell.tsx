@@ -73,12 +73,24 @@ export default function StudioShell({
         </Suspense>
       </div>
       <footer className="studio-footer studio-container">
-        <Link className="studio-brand" to="/">
+        <Link aria-label="Home" className="studio-brand" to="/">
           b.
         </Link>
-        <span>© {new Date().getFullYear()} Md. Shahiduzzaman Bipul</span>
-        <span>Full-stack &amp; AI engineer · Dhaka, Bangladesh</span>
-        <a href="#studio-content">Back to top ↑</a>
+        <div className="studio-footer__who">
+          <strong>Md. Shahiduzzaman Bipul</strong>
+          <span>Full-stack &amp; AI engineer · Dhaka, Bangladesh</span>
+        </div>
+        <nav aria-label="Elsewhere" className="studio-footer__links">
+          {CONTACT_LINKS.slice(0, 3).map((link) => (
+            <a href={link.href} key={link.label} rel={link.href.startsWith("http") ? "noreferrer" : undefined} target={link.href.startsWith("http") ? "_blank" : undefined}>
+              {link.label === "Email me" ? "Email" : link.label}
+            </a>
+          ))}
+        </nav>
+        <span className="studio-footer__copy">© {new Date().getFullYear()}</span>
+        <a className="studio-footer__top" href="#studio-content">
+          Back to top ↑
+        </a>
       </footer>
       <FloatingThemeToggle />
     </div>
