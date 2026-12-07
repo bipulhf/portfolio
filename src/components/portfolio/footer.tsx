@@ -5,8 +5,8 @@ export function Footer() {
     <footer
       className={`${pageContainerClass} theme-only-crayon pb-12 pt-8 text-center font-hand text-base text-ink-soft`}
     >
-      Made with a box of crayons and careful thinking ❤️{" "}
-      {new Date().getFullYear()} Bipul Hf
+      Md. Shahiduzzaman Bipul · Full-stack &amp; AI engineer · ©{" "}
+      {new Date().getFullYear()}
     </footer>
   );
 }

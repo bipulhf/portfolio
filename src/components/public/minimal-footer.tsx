@@ -4,7 +4,7 @@ import { pageContainerClass } from "~/components/portfolio/lib/styles";
 export function MinimalFooter() {
   const currentYear = new Date().getFullYear();
   const headline = PUBLIC_THEME_CONFIG.minimal.footerText
-    .replace(`© YEAR Bipul Hf`, "")
+    .replace(`© YEAR Md. Shahiduzzaman Bipul`, "")
     .trim();
 
   return (

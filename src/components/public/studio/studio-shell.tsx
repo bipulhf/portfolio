@@ -76,8 +76,8 @@ export default function StudioShell({
         <Link className="studio-brand" to="/">
           b.
         </Link>
-        <span>© {new Date().getFullYear()} Bipul Hf</span>
-        <span>Designed with depth. Built with care.</span>
+        <span>© {new Date().getFullYear()} Md. Shahiduzzaman Bipul</span>
+        <span>Full-stack &amp; AI engineer · Dhaka, Bangladesh</span>
         <a href="#studio-content">Back to top ↑</a>
       </footer>
       <FloatingThemeToggle />

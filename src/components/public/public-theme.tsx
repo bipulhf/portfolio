@@ -100,7 +100,7 @@ const PUBLIC_THEME_TRANSITION_MS = 420;
 const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfig> = {
   crayon: {
     footerText:
-      "Made with a box of crayons and careful thinking. © YEAR Bipul Hf",
+      "Md. Shahiduzzaman Bipul · Full-stack & AI engineer. © YEAR Md. Shahiduzzaman Bipul",
     hero: {
       artAlt: "Portrait of Bipul in a crayon illustration style",
       artSrc: "/my-image.webp",
@@ -161,7 +161,7 @@ const BASE_THEME_CONFIG: Record<Exclude<PublicTheme, "studio">, PublicThemeConfi
     },
   },
   minimal: {
-    footerText: "Bipul Hf, software engineer. © YEAR Bipul Hf",
+    footerText: "Md. Shahiduzzaman Bipul · full-stack & AI engineer. © YEAR Md. Shahiduzzaman Bipul",
     hero: {
       artAlt: "Minimal hero artwork for Bipul portfolio mode",
       artSrc: "/minimal-portrait.svg",
@@ -224,7 +224,7 @@ export const PUBLIC_THEME_CONFIG: Record<PublicTheme, PublicThemeConfig> = {
   ...BASE_THEME_CONFIG,
   studio: {
     ...BASE_THEME_CONFIG.minimal,
-    footerText: "Designed with depth. Built with care. © YEAR Bipul Hf",
+    footerText: "Md. Shahiduzzaman Bipul · Full-stack & AI engineer. © YEAR Md. Shahiduzzaman Bipul",
     meta: SITE_META,
     pages: {
       projects: { eyebrow: "01 / The collection", title: "Selected work.", description: "Ideas turned into working software. A closer look at the products, decisions, and details.", primaryLabel: "Back to studio", secondaryLabel: "Read field notes" },

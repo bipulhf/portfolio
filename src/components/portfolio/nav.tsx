@@ -70,7 +70,7 @@ function CrayonNav() {
                 <span className="font-display text-[1.58rem] font-bold leading-[0.92] tracking-[-0.012em] sm:text-[1.8rem] md:text-[2.2rem]">
                   {nav.title}
                 </span>
-                <span className="mt-0.5 hidden font-hand text-[0.92rem] leading-[1.1] tracking-[0.035em] text-ink-soft md:inline">
+                <span className="mt-1 hidden font-body text-[0.78rem] font-semibold leading-[1.1] tracking-[0.02em] text-ink-soft md:inline">
                   {nav.subtitle}
                 </span>
               </span>

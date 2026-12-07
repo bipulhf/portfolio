@@ -33,10 +33,10 @@ export function MinimalHome({
     "Kubernetes",
   ];
   const profileRows = [
-    ["Focus", "Full-stack, AI, CI/CD"],
-    ["Base", "Dhaka, Bangladesh"],
     ["Experience", "2.5+ years, 3 current roles"],
     ["Education", "B.Sc. CSE, SUST (2026)"],
+    ["Works with", "Remote teams · GMT+6"],
+    ["Languages", "Bengali, English"],
   ] as const;
   const charcoalStrong = "text-[#3a342e]";
   const charcoalSoft = "text-[#3a342e]/72";

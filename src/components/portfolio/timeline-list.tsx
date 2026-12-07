@@ -40,9 +40,9 @@ export function TimelineList({ items }: Readonly<{ items: readonly TimelineItem[
               </div>
             </div>
             <div className="type-lead-hand mb-2 text-[1.05rem] text-ink-soft sm:text-[1.12rem] md:text-[1.16rem]">{item.place}</div>
-            <ul className="type-copy-strong pl-5">
+            <ul className="type-copy-strong list-disc pl-5 marker:text-ink-soft">
               {item.bullets.map((bullet) => (
-                <li className="mt-1 first:mt-0" key={bullet}>
+                <li className="mt-1.5 pl-1 first:mt-0" key={bullet}>
                   {bullet}
                 </li>
               ))}
