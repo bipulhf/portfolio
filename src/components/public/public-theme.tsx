@@ -1,4 +1,5 @@
 import { SITE_META } from "~/lib/seo";
+import minimalCss from "~/styles/minimal.css?url";
 import {
   createContext,
   type ReactNode,
@@ -281,6 +282,40 @@ function getBrowserTheme() {
   }
 }
 
+// Theme CSS that is not part of the shared stylesheet. The document head links
+// it when a page is rendered in that theme; a switch in the browser fetches it
+// first, so the new theme never paints unstyled.
+const THEME_STYLESHEETS: Partial<Record<PublicTheme, string>> = {
+  minimal: minimalCss,
+};
+
+function ensureThemeStylesheet(theme: PublicTheme): Promise<void> {
+  const href = THEME_STYLESHEETS[theme];
+  if (!href) return Promise.resolve();
+
+  const existing = document.querySelector<HTMLLinkElement>(
+    `link[rel="stylesheet"][href="${href}"]`,
+  );
+  if (existing?.sheet) return Promise.resolve();
+
+  const link = existing ?? document.createElement("link");
+  const loaded = new Promise<void>((resolve) => {
+    link.addEventListener("load", () => resolve(), { once: true });
+    link.addEventListener("error", () => resolve(), { once: true });
+  });
+  if (!existing) {
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+  return loaded;
+}
+
+/** Warm the stylesheet for a theme the visitor is likely to pick. */
+export function prefetchThemeStylesheet(theme: PublicTheme) {
+  void ensureThemeStylesheet(theme);
+}
+
 function applyThemeToDocument(theme: PublicTheme) {
   document.documentElement.dataset.publicTheme = theme;
   window.__PUBLIC_THEME__ = theme;
@@ -355,8 +390,10 @@ export function PublicThemeProvider({
 
   useEffect(() => {
     const nextTheme = getBrowserTheme();
-    applyThemeToDocument(nextTheme);
-    setThemeState(nextTheme);
+    void ensureThemeStylesheet(nextTheme).then(() => {
+      applyThemeToDocument(nextTheme);
+      setThemeState(nextTheme);
+    });
     persistTheme(nextTheme);
 
     function handleStorage(event: StorageEvent) {
@@ -367,8 +404,11 @@ export function PublicThemeProvider({
         return;
       }
 
-      applyThemeToDocument(event.newValue);
-      setThemeState(event.newValue);
+      const synced = event.newValue;
+      void ensureThemeStylesheet(synced).then(() => {
+        applyThemeToDocument(synced);
+        setThemeState(synced);
+      });
     }
 
     window.addEventListener("storage", handleStorage);
@@ -383,10 +423,17 @@ export function PublicThemeProvider({
     };
   }, []);
 
-  function updateTheme(
+  const pendingThemeRef = useRef<PublicTheme | null>(null);
+
+  async function updateTheme(
     nextTheme: PublicTheme,
     options?: { animate?: boolean },
   ) {
+    pendingThemeRef.current = nextTheme;
+    await ensureThemeStylesheet(nextTheme);
+    // A later click wins if the visitor switched again while this loaded.
+    if (pendingThemeRef.current !== nextTheme) return;
+
     const shouldAnimate =
       options?.animate === true && shouldAnimateThemeTransition();
 
@@ -419,14 +466,14 @@ export function PublicThemeProvider({
           return;
         }
 
-        updateTheme(nextTheme, { animate: true });
+        void updateTheme(nextTheme, { animate: true });
         persistTheme(nextTheme);
       },
       theme,
       toggleTheme: () => {
         const index = PUBLIC_THEME_OPTIONS.findIndex((option) => option.value === theme);
         const nextTheme = PUBLIC_THEME_OPTIONS[(index + 1) % PUBLIC_THEME_OPTIONS.length].value;
-        updateTheme(nextTheme, { animate: true });
+        void updateTheme(nextTheme, { animate: true });
         persistTheme(nextTheme);
       },
     }),

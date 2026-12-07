@@ -1,9 +1,17 @@
-import { PUBLIC_THEME_OPTIONS } from "~/lib/public-theme";
+import { PUBLIC_THEME_OPTIONS, type PublicTheme } from "~/lib/public-theme";
 import { prefetchStudioScene } from "~/components/public/prefetch-studio";
 import { useEffect, useState, useRef } from "react";
-import { usePublicTheme } from "~/components/public/public-theme";
+import {
+  prefetchThemeStylesheet,
+  usePublicTheme,
+} from "~/components/public/public-theme";
 import { cx } from "~/components/portfolio/lib/styles";
 import { rafThrottle } from "~/lib/raf-throttle";
+
+/** Warm whatever a theme needs before it is picked: the 3D scene for Studio, its stylesheet for Minimal. */
+function prefetchFor(theme: PublicTheme) {
+  return () => (theme === "studio" ? prefetchStudioScene() : prefetchThemeStylesheet(theme))
+}
 
 const THEME_SWITCH_DURATION_MS = 420;
 
@@ -92,10 +100,10 @@ export function FloatingThemeToggle() {
                 key={option.value}
                 onClick={() => handleThemeChange(option.value)}
                 onFocus={
-                  option.value === "studio" ? prefetchStudioScene : undefined
+                  prefetchFor(option.value)
                 }
                 onPointerEnter={
-                  option.value === "studio" ? prefetchStudioScene : undefined
+                  prefetchFor(option.value)
                 }
                 type="button"
               >

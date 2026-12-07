@@ -15,9 +15,6 @@
     "content:seed:projects": "tsx src/scripts/seed-projects.ts"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.1",
-    "@fontsource/caveat": "^5.3.1",
-    "@fontsource/patrick-hand": "^5.3.1",
     "@lexical/code": "^0.44.0",
     "@lexical/history": "^0.44.0",
     "@lexical/html": "^0.44.0",

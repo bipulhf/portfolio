@@ -1,7 +1,12 @@
-import { PUBLIC_THEME_OPTIONS } from "~/lib/public-theme";
-import { usePublicTheme } from '~/components/public/public-theme'
+import { PUBLIC_THEME_OPTIONS, type PublicTheme } from "~/lib/public-theme";
+import { prefetchThemeStylesheet, usePublicTheme } from '~/components/public/public-theme'
 import { cx } from '~/components/portfolio/lib/styles'
 import { prefetchStudioScene } from '~/components/public/prefetch-studio'
+
+/** Warm whatever a theme needs before it is picked: the 3D scene for Studio, its stylesheet for Minimal. */
+function prefetchFor(theme: PublicTheme) {
+  return () => (theme === 'studio' ? prefetchStudioScene() : prefetchThemeStylesheet(theme))
+}
 
 const options = PUBLIC_THEME_OPTIONS
 
@@ -27,9 +32,9 @@ export function ThemeToggle({
             className={cx('public-theme-toggle__button', active && 'is-active')}
             key={option.value}
             onClick={() => setTheme(option.value)}
-            onFocus={option.value === 'studio' ? prefetchStudioScene : undefined}
+            onFocus={prefetchFor(option.value)}
             onPointerEnter={
-              option.value === 'studio' ? prefetchStudioScene : undefined
+              prefetchFor(option.value)
             }
             type="button"
           >

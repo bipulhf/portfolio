@@ -12,6 +12,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import themeControlsCss from "~/styles/theme-controls.css?url";
 import appCss from "~/styles/app.css?url";
 import journeyCss from "~/styles/journey.css?url";
+import minimalCss from "~/styles/minimal.css?url";
 import studioCss from "~/styles/studio.css?url";
 import { AppProviders } from "~/components/app/app-providers";
 import { DefaultCatchBoundary } from "~/components/errors/default-catch-boundary";
@@ -82,6 +83,9 @@ export const Route = createRootRoute({
       ...fontLinksFor(loaderData?.initialTheme ?? DEFAULT_PUBLIC_THEME),
       // The studio shell and journey load lazily; linking their CSS up front
       // when the page is rendered in that theme keeps the first paint styled.
+      ...(loaderData?.initialTheme === "minimal"
+        ? [{ rel: "stylesheet", href: minimalCss }]
+        : []),
       ...(loaderData?.initialTheme === "studio"
         ? [
             { rel: "stylesheet", href: studioCss },

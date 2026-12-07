@@ -1,0 +1,10 @@
+/*
+ * Minimal theme. Loaded only when a page is in the Minimal theme (linked from
+ * the document head, or added when a visitor switches), so Crayon and Studio
+ * visitors never download it. Vite bundles the parts into one stylesheet.
+ */
+@import "./minimal/backdrop.css";
+@import "./minimal/components.css";
+@import "./minimal/sections.css";
+@import "./minimal/article.css";
+@import "./minimal/responsive.css";

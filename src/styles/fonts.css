@@ -3,10 +3,32 @@
    still fetches just its own families, with no third-party request in the
    critical path. */
 
-@import "@fontsource-variable/nunito/index.css";
-/* Caveat is only ever set bold, and 700 is its heaviest weight: one static file. */
-@import "@fontsource/caveat/latin-700.css";
-@import "@fontsource/patrick-hand/latin-400.css";
+/* Crayon's three families, cut down to the Latin characters the site uses.
+   Caveat also drops its contextual alternates, which halves the file without
+   a visible change at heading sizes. Caveat is only ever set bold. */
+@font-face {
+  font-family: "Nunito Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("/fonts/nunito-variable.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("/fonts/caveat-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Patrick Hand";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/patrick-hand-400.woff2") format("woff2");
+}
 
 @font-face {
   font-family: "Satoshi";

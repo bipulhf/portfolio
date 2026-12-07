@@ -42,7 +42,7 @@ export function Hero() {
                 <picture>
                   <source
                     sizes="(min-width: 1024px) 26rem, (min-width: 640px) 22rem, 19.5rem"
-                    srcSet="/my-image-450.avif 450w, /my-image-640.avif 640w, /my-image.avif 900w"
+                    srcSet="/my-image-450.avif 450w, /my-image-560.avif 560w, /my-image-640.avif 640w, /my-image.avif 900w"
                     type="image/avif"
                   />
                   <img
