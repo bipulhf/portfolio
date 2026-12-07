@@ -14,7 +14,7 @@ import { Experience } from './sections/experience'
 import { Projects } from './sections/projects'
 import { Skills } from './sections/skills'
 
-const StudioHome = lazy(() => import("~/components/public/studio/studio-home"));
+const JourneyHome = lazy(() => import("~/components/public/studio/journey-home"));
 
 export function PortfolioPage({
   blogs,
@@ -39,11 +39,11 @@ export function PortfolioPage({
                 color: "#1f2438",
               }}
             >
-              Pitching the 3D basecamp…
+              Loading the journey…
             </div>
           }
         >
-          <StudioHome blogs={blogs} projects={projects} />
+          <JourneyHome blogs={blogs} projects={projects} />
         </Suspense>
       </SiteShell>
     )

@@ -24,7 +24,7 @@ export default function StudioShell({
           <span>
             Bipul
             <span className="studio-brand-sub">
-              Independent thinking. Thoughtful software.
+              Full-stack &amp; AI engineer
             </span>
           </span>
         </Link>

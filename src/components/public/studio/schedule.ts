@@ -1,4 +1,4 @@
-// Building the 3D island in one go blocks the main thread for seconds on a
+// Building the 3D world in one go blocks the main thread for seconds on a
 // mid-range device. These helpers let the build hand the thread back between
 // steps so the browser can paint and stay responsive.
 
@@ -25,15 +25,4 @@ export function createStage(signal?: AbortSignal): Stage {
     await yieldToBrowser();
     if (signal?.aborted) throw new BuildCancelled();
   };
-}
-
-/** Runs `callback` once the page is done with its own startup work. */
-export function whenIdle(callback: () => void, timeout = 800) {
-  if (typeof window.requestIdleCallback === "function") {
-    const handle = window.requestIdleCallback(() => callback(), { timeout });
-    return () => window.cancelIdleCallback(handle);
-  }
-
-  const handle = window.setTimeout(callback, 1);
-  return () => window.clearTimeout(handle);
 }
