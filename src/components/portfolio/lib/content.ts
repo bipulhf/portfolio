@@ -12,7 +12,7 @@ export const EXPERIENCE_ITEMS = [
     place: "InfancyIT Ltd. · Sylhet",
     when: "Apr 2026 — Present",
     bullets: [
-      "Lead development of a governance platform for a public university's councils with the team, across 880+ commits (Laravel 13, TanStack Start, 260+ API routes, 120+ tests)",
+      "Lead, with a cross-functional team, the governance platform a public university's Syndicate and councils run on (Laravel 13, TanStack Start, 260+ API routes, 120+ tests)",
       "Moved PDF rendering and meeting emails to queue workers; deployed backend, worker, PDF and web services with Docker Compose and Dokploy",
       "Co-developed university clearance and student and staff portals across 5 services, adding S3 storage, credit checks and payroll reports",
     ],
@@ -22,9 +22,9 @@ export const EXPERIENCE_ITEMS = [
     place: "app-concept.com GmbH · Remote, Germany",
     when: "Nov 2024 — Present",
     bullets: [
-      "Main contributor to a SaaS for car dealers (1,100+ commits): AI studio backgrounds, marketplace sync, Stripe credit billing and a dealer website builder",
+      "Core engineer on the product team behind a SaaS for car dealers: AI studio backgrounds, marketplace sync, Stripe credit billing and a dealer website builder",
       "Designed a Kafka + Celery pipeline dispatching 8 LLM workflows for vendor RFQs, quote comparison and mailbox triage",
-      "Shipped an AI skill-assessment platform in a 9-day sprint, with an adaptive question router and an LLM evaluation harness",
+      "Delivered an AI skill-assessment platform with an adaptive question router and an LLM evaluation harness that keeps model output measurable",
     ],
   },
   {
@@ -59,7 +59,7 @@ export const EDUCATION_ITEMS = [
     place: "Shahjalal University of Science and Technology",
     bullets: [
       "GPA 3.54 / 4.0",
-      "Main organizer of the SUST CSE Carnival 2026 Hackathon and builder of its AI-agent judging kit",
+      "Led the organizing team of the SUST CSE Carnival 2026 Hackathon and built its AI-agent judging kit",
     ],
   },
 ] as const;
@@ -102,7 +102,7 @@ export const ACHIEVEMENT_ITEMS = [
     meta: "8th of 100+ teams · EcoSync waste management",
     icon: "8",
     summary:
-      "My first onsite hackathon. I worked on a smart waste management system designed to make collection more data-driven, and seeing the product work in a live competition made it unforgettable.",
+      "Our first onsite hackathon. As a team we built a smart waste management system that made city collection data-driven, and shipped it working in a live competition.",
     href: "https://github.com/bipulhf/EcoSync",
     linkLabel: "View the project",
   },
@@ -111,7 +111,7 @@ export const ACHIEVEMENT_ITEMS = [
     meta: "Champions · 2024 · AI meeting scheduler",
     icon: "1st",
     summary:
-      "I led the frontend for an AI meeting scheduler that matched time slots to user needs. A strong product demo and clear presentation helped turn it into a championship win.",
+      "Our team built an AI meeting scheduler that matched time slots to what people needed; I led the frontend. A working product and a clear demo won it.",
     href: "https://github.com/bipulhf/shakkhat-frontend",
     linkLabel: "View the project",
   },
@@ -120,7 +120,7 @@ export const ACHIEVEMENT_ITEMS = [
     meta: "Runner-up · 2025 · creator toolkit",
     icon: "2nd",
     summary:
-      "I helped build a creator toolkit that generated video ideas from trends, comments, and competitor signals. The product also included thumbnail generation, sentiment analysis, and calendar-based scheduling.",
+      "Our team built a creator toolkit that generated video ideas from trends, comments, and competitor signals. The product also included thumbnail generation, sentiment analysis, and calendar-based scheduling.",
     href: "https://github.com/Unayes09/Thryve-Youtubers-Toolkit-SmythOS-HackTheAI-2025",
     linkLabel: "View the project",
   },
@@ -129,7 +129,7 @@ export const ACHIEVEMENT_ITEMS = [
     meta: "Honorable mention · 2025 · autism support system",
     icon: "HM",
     summary:
-      "I handled deployment for a system focused on autism identification and gamified therapy. My role was deploying 18 Spring Boot microservices on DigitalOcean and keeping them stable and running reliably throughout the event.",
+      "Our team built a system for autism identification and gamified therapy. I owned deployment: 18 Spring Boot microservices on DigitalOcean, stable for the whole event.",
     href: "https://github.com/TajulTarek/NeuroNurture-Solvio",
     linkLabel: "View the project",
   },
@@ -138,7 +138,7 @@ export const ACHIEVEMENT_ITEMS = [
     meta: "Champions · Oxfam Bangladesh · 2025",
     icon: "1st",
     summary:
-      "A Bengali voice reporting pipeline: people call a toll-free number, and the system turns spoken reports into structured climate data for an interactive dashboard, backed by Whisper fine-tuning.",
+      "Our team's Bengali voice reporting pipeline: people call a toll-free number, and the system turns spoken reports into structured climate data for an interactive dashboard, backed by Whisper fine-tuning.",
     href: "https://github.com/bipulhf/oxfam-voice",
     linkLabel: "View the project",
   },
