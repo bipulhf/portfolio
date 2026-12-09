@@ -55,7 +55,11 @@ const SKY_KEYS: readonly SkyKey[] = [
 const SUN_AZIMUTH = Math.PI - 0.78;
 
 export type SkyRig = Readonly<{
-  update: (progress: number, camera: Vector3, time: number) => void;
+  /**
+   * `settled` gates the image-based-lighting rebuild (a PMREM pass that stalls a
+   * frame), so it only runs once the boat has stopped instead of mid-sail.
+   */
+  update: (progress: number, camera: Vector3, time: number, settled: boolean) => void;
   /** Visual light direction (sun or moon), for water specular highlights. */
   lightDirection: Vector3;
   lightColor: Color;
@@ -264,7 +268,7 @@ export function buildSky(
     lightColor,
     horizon,
     sunLight,
-    update(progress, camera, time) {
+    update(progress, camera, time, settled) {
       const p = MathUtils.clamp(progress, 0, 1);
       const { mix, color } = pick(p);
       const elevation = mix((k) => k.elevation);
@@ -325,7 +329,7 @@ export function buildSky(
       moonHaloMat.opacity = moonAlpha * 0.42;
       moonHalo.visible = night > 0.28;
 
-      refreshEnvironment(p);
+      if (settled || envAt < 0) refreshEnvironment(p);
     },
     dispose() {
       envTarget?.dispose();

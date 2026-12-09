@@ -123,8 +123,8 @@ export function buildRiver(length: number, compact: boolean): River {
   const normalTexture = waterNormals(compact ? 256 : 512);
 
   const water = new Water(geometry, {
-    textureWidth: compact ? 256 : 640,
-    textureHeight: compact ? 256 : 640,
+    textureWidth: compact ? 256 : 512,
+    textureHeight: compact ? 256 : 512,
     waterNormals: normalTexture,
     sunDirection: new Vector3(0, 1, 0),
     sunColor: 0xffffff,

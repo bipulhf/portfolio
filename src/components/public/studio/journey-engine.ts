@@ -21,6 +21,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { buildAtmosphere } from "./journey-atmosphere";
 import { buildBoat, buildGhat, GHAT_LAMP_LOCAL, type BoatRig } from "./journey-boat";
+import { chunkInstances } from "./journey-chunks";
 import { JOURNEY_STATIONS, STATION_SPACING } from "./journey-data";
 import { createLandmarkFactory, type Animate } from "./journey-landmarks";
 import { buildSky } from "./journey-sky";
@@ -119,7 +120,11 @@ export async function createJourneyEngine(
     antialias: !options.compact && window.devicePixelRatio < 2,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, options.compact ? 1.25 : 1.6));
+  // MSAA already smooths desktop edges, so supersampling past 1.35 mostly costs fill rate.
+  const maxPixelRatio = Math.min(window.devicePixelRatio, options.compact ? 1.25 : 1.35);
+  const minPixelRatio = Math.min(maxPixelRatio, options.compact ? 0.75 : 0.9);
+  let pixelRatio = maxPixelRatio;
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   const shadows = !options.compact;
@@ -241,9 +246,15 @@ export async function createJourneyEngine(
 
     options.onProgress?.({ label: "Planting riverbanks…", progress: 78 });
     await stage();
-    world.add(buildRiverside(length, options.compact, textures, windTime));
-    world.add(buildGrass(length, options.compact ? 1800 : 5200, keepClear, windTime));
-    world.add(buildForest(length, options.compact ? 420 : 900, keepClear, textures, windTime));
+    const vegetation = new Group();
+    vegetation.add(
+      buildRiverside(length, options.compact, textures, windTime),
+      buildGrass(length, options.compact ? 1800 : 5200, keepClear, windTime),
+      buildForest(length, options.compact ? 420 : 900, keepClear, textures, windTime),
+    );
+    // One cell per bank per stretch of river, so each pass only draws nearby foliage.
+    chunkInstances(vegetation, (x, z) => `${Math.floor(z / 44)}:${x > riverX(z) ? 1 : 0}`);
+    world.add(vegetation);
   }
 
   // ---- boat, camera, lighting & atmosphere ----------------------------------
@@ -285,7 +296,7 @@ export async function createJourneyEngine(
     light.intensity = night * maxIntensity * distFade;
   }
 
-  function sail(stop: number, time: number) {
+  function sail(stop: number, time: number, settled: boolean) {
     const z = stopZ(stop) + 10;
     const x = riverX(z);
     const ahead = riverX(z - 1) - x;
@@ -316,7 +327,7 @@ export async function createJourneyEngine(
     focus.set(riverX(lz) + lookSide * 8 + smoothPtrX * 0.35, 1.6 - smoothPtrY * 0.15, lz);
     camera.lookAt(focus);
 
-    sky.update(stop / STOPS, camera.position, time);
+    sky.update(stop / STOPS, camera.position, time, settled);
     const night = sky.state.night;
     landmarks.updateLighting(night);
     boat.update(time, boatSpeed, night);
@@ -368,7 +379,7 @@ export async function createJourneyEngine(
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
-  sail(0, 0);
+  sail(0, 0, true);
   if (composer) composer.render(0);
   else renderer.render(scene, camera);
   options.onProgress?.({ label: "Ready to sail", progress: 100 });
@@ -377,6 +388,27 @@ export async function createJourneyEngine(
   let last = performance.now();
   let idleFor = 0;
   let skip = false;
+  // Adaptive resolution: if full-rate frames stay under ~45 fps, step the pixel ratio down.
+  let warmup = 3;
+  let sampleTime = 0;
+  let sampleFrames = 0;
+
+  function sampleFrameRate(dt: number) {
+    if (warmup > 0) {
+      warmup -= dt;
+      return;
+    }
+    sampleTime += dt;
+    sampleFrames++;
+    if (sampleTime < 2) return;
+    const slow = sampleTime / sampleFrames > 1 / 45;
+    sampleTime = 0;
+    sampleFrames = 0;
+    if (!slow || pixelRatio <= minPixelRatio) return;
+    pixelRatio = Math.max(minPixelRatio, pixelRatio - 0.15);
+    renderer.setPixelRatio(pixelRatio);
+    resize();
+  }
 
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -384,10 +416,15 @@ export async function createJourneyEngine(
     if (document.hidden) return;
 
     const moving = Math.abs(target - current) > 0.0005;
-    idleFor = moving ? 0 : idleFor + dt;
-    if (!moving && idleFor > 1.5) {
+    // Pointer parallax moves the camera too, so it keeps the loop at full rate while it eases.
+    const easing = Math.abs(pointerX - smoothPtrX) + Math.abs(pointerY - smoothPtrY) > 0.004;
+    idleFor = moving || easing ? 0 : idleFor + dt;
+    const throttled = idleFor > 1.5;
+    if (throttled) {
       skip = !skip;
       if (skip) return;
+    } else {
+      sampleFrameRate(dt);
     }
 
     const prevCurrent = current;
@@ -398,7 +435,7 @@ export async function createJourneyEngine(
     const time = now / 1000;
     windTime.value = time;
     for (const animate of animations) animate(time);
-    sail(current, time);
+    sail(current, time, !moving);
     if (bloom) {
       bloom.strength = Math.max(0, sky.state.night - 0.22) * 0.65;
       bloom.enabled = bloom.strength > 0.01;
