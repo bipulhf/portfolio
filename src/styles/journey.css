@@ -1,7 +1,7 @@
 /* Studio theme home: the 3D journey. Text sits on dark cards over the river. */
 
 .journey {
-  --journey-card: rgb(14 21 32 / 0.9);
+  --journey-card: rgb(14 21 32 / 0.94);
   --journey-gold: #f4b518;
   --journey-text: #f4f1ea;
   --journey-soft: #c9d0dc;
@@ -21,8 +21,7 @@
   padding: 0.45rem 1rem 0.45rem 0.7rem;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 1rem;
-  background: rgb(11 18 28 / 0.58);
-  backdrop-filter: blur(16px);
+  background: rgb(11 18 28 / 0.86);
   color: #f4f1ea;
   box-shadow: 0 12px 32px rgb(6 10 20 / 0.28);
 }
@@ -64,8 +63,7 @@
 @media (max-width: 47.99rem) {
   .studio-site:has(.journey) .studio-nav-links.is-open {
     top: 4.65rem;
-    background: rgb(12 19 30 / 0.94);
-    backdrop-filter: blur(16px);
+    background: rgb(12 19 30 / 0.95);
     border-color: rgb(255 255 255 / 0.14);
     box-shadow: 0 20px 44px rgb(4 8 18 / 0.45);
   }
@@ -120,7 +118,7 @@
 .journey-canvas {
   display: block;
   opacity: 0;
-  transition: opacity 900ms ease;
+  transition: opacity 350ms ease;
 }
 .journey-canvas.is-ready {
   opacity: 1;
@@ -135,10 +133,9 @@
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: rgb(14 21 32 / 0.42);
-  backdrop-filter: blur(8px);
+  background: rgb(14 21 32 / 0.72);
   opacity: 1;
-  transition: opacity 500ms ease;
+  transition: opacity 280ms ease;
 }
 .journey-loader.is-done {
   opacity: 0;
@@ -305,8 +302,7 @@
   padding: 0.4rem 0.85rem;
   border: 1px solid rgb(244 181 24 / 0.34);
   border-radius: 999px;
-  background: rgb(11 18 28 / 0.56);
-  backdrop-filter: blur(10px);
+  background: rgb(11 18 28 / 0.84);
   font-size: 0.7rem;
   letter-spacing: 0.12em;
 }
@@ -357,8 +353,7 @@
   list-style: none;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 0.95rem;
-  background: rgb(11 18 28 / 0.56);
-  backdrop-filter: blur(12px);
+  background: rgb(11 18 28 / 0.84);
   overflow: hidden;
 }
 .journey-stats li {
@@ -414,8 +409,7 @@
   padding: 0.7rem 1.25rem;
   border: 1px solid rgb(255 255 255 / 0.28);
   border-radius: 0.7rem;
-  background: rgb(11 18 28 / 0.52);
-  backdrop-filter: blur(10px);
+  background: rgb(11 18 28 / 0.82);
   color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
@@ -423,7 +417,7 @@
 }
 .journey-button:hover {
   transform: translateY(-2px);
-  background: rgb(11 18 28 / 0.78);
+  background: rgb(11 18 28 / 0.92);
 }
 .journey-button.is-primary {
   border-color: transparent;
@@ -438,7 +432,6 @@
 .journey-button.is-quiet {
   border-color: transparent;
   background: transparent;
-  backdrop-filter: none;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -457,8 +450,7 @@
   padding: 0.42rem 0.95rem;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 999px;
-  background: rgb(11 18 28 / 0.54);
-  backdrop-filter: blur(10px);
+  background: rgb(11 18 28 / 0.82);
   transform: translateX(-50%);
   font-size: 0.7rem;
   font-weight: 600;
@@ -504,7 +496,6 @@
   border-top: 3px solid var(--journey-gold);
   border-radius: 1rem;
   background: var(--journey-card);
-  backdrop-filter: blur(12px);
   box-shadow: 0 24px 60px rgb(5 9 20 / 0.35);
   color: var(--journey-soft);
 }
@@ -574,8 +565,7 @@
   padding: 0.9rem 0.8rem;
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 0.9rem;
-  background: rgb(14 21 32 / 0.62);
-  backdrop-filter: blur(12px);
+  background: rgb(14 21 32 / 0.86);
   transform: translateY(-50%);
 }
 .journey-rail ol {
@@ -666,8 +656,7 @@
   padding: 0.5rem 0.95rem;
   border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 999px;
-  background: rgb(14 21 32 / 0.76);
-  backdrop-filter: blur(12px);
+  background: rgb(14 21 32 / 0.88);
   color: #fff;
   font: 600 0.8rem/1 var(--font-body);
 }

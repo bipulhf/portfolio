@@ -161,8 +161,8 @@ transformed.z += cos(uWindTime * 1.35 + windPos.z * 0.19) * 0.45 * windAmount;`,
 // ---------------------------------------------------------------------------
 
 function buildTerrain(length: number, detail: number, textures: TextureBank) {
-  const cols = Math.max(36, Math.round(92 * detail));
-  const rows = Math.max(60, Math.round((length / 1.8) * detail));
+  const cols = Math.max(32, Math.round(64 * detail));
+  const rows = Math.max(48, Math.round((length / 2.6) * detail));
   // Increasing Z across rows keeps PlaneGeometry's (a, b, d) winding facing +Y.
   const zStart = -length - 105;
   const zEnd = 45;
@@ -315,7 +315,7 @@ export function buildRiverside(
   const group = new Group();
 
   // 1. Crossed curved kashful reed cards with GPU wind sway
-  const reedCount = compact ? 190 : 480;
+  const reedCount = compact ? 140 : 320;
   const cardA = new PlaneGeometry(1.15, 2.05, 1, 4);
   cardA.translate(0, 1.02, 0);
   const posA = cardA.getAttribute("position");
@@ -340,7 +340,8 @@ export function buildRiverside(
     { minY: 0.05, strength: 0.095, maxBend: 0.26, key: "journey-kashful-wind-v1" },
   );
   const reeds = new InstancedMesh(reedGeo, reedMat, reedCount);
-  reeds.receiveShadow = true;
+  reeds.receiveShadow = false;
+  reeds.layers.set(1);
 
   const matrix = new Matrix4();
   const quaternion = new Quaternion();
@@ -363,7 +364,7 @@ export function buildRiverside(
   }
 
   // 2. Weathered riverbank boulders & stones
-  const stoneCount = compact ? 95 : 220;
+  const stoneCount = compact ? 70 : 150;
   const boulderGeo = buildBoulderGeometry(5501);
   const bPos = boulderGeo.getAttribute("position");
   const bCols = new Float32Array(bPos.count * 3);
@@ -385,8 +386,9 @@ export function buildRiverside(
     vertexColors: true,
   });
   const boulders = new InstancedMesh(boulderGeo, boulderMat, stoneCount);
-  boulders.castShadow = true;
+  boulders.castShadow = false;
   boulders.receiveShadow = true;
+  boulders.layers.set(1);
 
   for (let i = 0; i < stoneCount; i++) {
     const z = 40 - random() * (length + 80);
@@ -406,7 +408,7 @@ export function buildRiverside(
   }
 
   // 3. Floating water hyacinth rosettes (kochuripana) with waxy leaves & blossom spikes
-  const hyacinthCount = compact ? 85 : 190;
+  const hyacinthCount = compact ? 65 : 130;
   const rosetteParts: BufferGeometry[] = [];
   for (let l = 0; l < 6; l++) {
     const angle = (l / 6) * Math.PI * 2 + (l % 2) * 0.2;
@@ -428,7 +430,8 @@ export function buildRiverside(
     { minY: -0.5, strength: 0.04, maxBend: 0.05, key: "journey-hyacinth-bob-v1" },
   );
   const hyacinth = new InstancedMesh(leafGeo, hyacinthMat, hyacinthCount);
-  hyacinth.receiveShadow = true;
+  hyacinth.receiveShadow = false;
+  hyacinth.layers.set(1);
 
   const bloomParts: BufferGeometry[] = [];
   for (let p = 0; p < 5; p++) {
@@ -444,6 +447,7 @@ export function buildRiverside(
     new MeshStandardMaterial({ color: "#b68ee8", roughness: 0.62 }),
     hyacinthCount,
   );
+  blooms.layers.set(1);
 
   for (let i = 0; i < hyacinthCount; i++) {
     const z = 40 - random() * (length + 80);
@@ -477,12 +481,12 @@ export function buildGrass(
 ) {
   const random = createRandom(6060);
   const blades: BufferGeometry[] = [];
-  for (let i = 0; i < 6; i++) {
-    // 2-segment arched tapered grass blade
+  for (let i = 0; i < 4; i++) {
+    // 1-segment arched tapered grass blade
     const h = 0.48 + random() * 0.34;
-    const w = 0.042;
+    const w = 0.055;
     const bend = 0.14 + random() * 0.12;
-    const blade = new PlaneGeometry(w, h, 1, 2);
+    const blade = new PlaneGeometry(w, h, 1, 1);
     blade.translate(0, h / 2, 0);
     const pos = blade.getAttribute("position");
     const cols = new Float32Array(pos.count * 3);
@@ -500,7 +504,7 @@ export function buildGrass(
     }
     blade.setAttribute("color", new BufferAttribute(cols, 3));
     blade.computeVertexNormals();
-    blade.rotateY((i / 6) * Math.PI * 2 + (random() - 0.5) * 0.4);
+    blade.rotateY((i / 4) * Math.PI * 2 + (random() - 0.5) * 0.4);
     blade.translate(Math.cos(i * 2.1) * 0.16, 0, Math.sin(i * 2.1) * 0.16);
     blades.push(blade);
   }
@@ -517,7 +521,7 @@ export function buildGrass(
   );
 
   const mesh = new InstancedMesh(clump, mat, count);
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = false;
   mesh.layers.set(1);
 
   const matrix = new Matrix4();
@@ -572,14 +576,7 @@ function buildFoliageCrown(
     const cy = center.y + Math.cos(golden) * r * 0.76;
     const cz = center.z + Math.sin(golden) * Math.sin(theta) * r;
 
-    const card = new PlaneGeometry(cardSize, cardSize, 2, 2);
-    const pos = card.getAttribute("position");
-    for (let v = 0; v < pos.count; v++) {
-      const px = pos.getX(v);
-      const py = pos.getY(v);
-      // Slight saucer arch so cards catch sunlight cleanly from every angle
-      pos.setZ(v, -(px * px + py * py) * 0.25);
-    }
+    const card = new PlaneGeometry(cardSize, cardSize, 1, 1);
     card.rotateX((random() - 0.5) * 1.4);
     card.rotateY(random() * Math.PI * 2);
     card.rotateZ((random() - 0.5) * 0.9);
@@ -661,12 +658,12 @@ function buildPalmTrunk() {
 function buildPalmCrown() {
   const fronds: BufferGeometry[] = [];
   const origin = new Vector3(0.65, 4.55, 0);
-  const count = 10;
+  const count = 8;
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2 + (i % 2) * 0.18;
     const tier = i % 2 === 0 ? 0.28 : -0.12;
     const len = 2.05 + (i % 3) * 0.16;
-    const frond = new PlaneGeometry(1.05, len, 2, 6);
+    const frond = new PlaneGeometry(1.12, len, 1, 3);
     frond.translate(0, len * 0.5, 0);
     const pos = frond.getAttribute("position");
     const cols = new Float32Array(pos.count * 3);
@@ -749,7 +746,7 @@ export function buildForest(
   // 1. Broadleaf rain/mango trees (~58%)
   const broadCap = Math.ceil(count * 0.64);
   const broadTrunkGeo = buildBroadleafTrunk();
-  const broadCrownGeo = buildFoliageCrown(new Vector3(0, 3.05, 0), 1.65, 28, 1.55, 811);
+  const broadCrownGeo = buildFoliageCrown(new Vector3(0, 3.05, 0), 1.65, 14, 1.95, 811);
   const broadTrunks = new InstancedMesh(broadTrunkGeo, barkMat, broadCap);
   const broadCrowns = new InstancedMesh(broadCrownGeo, leafMat, broadCap);
 
@@ -766,24 +763,23 @@ export function buildForest(
   const hillCap = Math.ceil(count * 0.28);
   const hillTrunkGeo = buildBroadleafTrunk();
   hillTrunkGeo.scale(1.15, 1.35, 1.15);
-  const hillCrownA = buildFoliageCrown(new Vector3(0, 3.8, 0), 1.95, 22, 1.8, 912);
-  const hillCrownB = buildFoliageCrown(new Vector3(0.45, 5.05, -0.25), 1.35, 14, 1.55, 913);
+  const hillCrownA = buildFoliageCrown(new Vector3(0, 3.8, 0), 1.95, 12, 2.2, 912);
+  const hillCrownB = buildFoliageCrown(new Vector3(0.45, 5.05, -0.25), 1.35, 8, 1.9, 913);
   const hillCrownGeo = safeMerge([hillCrownA, hillCrownB]);
   const hillTrunks = new InstancedMesh(hillTrunkGeo, barkMat, hillCap);
   const hillCrowns = new InstancedMesh(hillCrownGeo, leafMat, hillCap);
 
-  for (const mesh of [
-    broadTrunks,
-    broadCrowns,
-    palmTrunks,
-    palmCrowns,
-    palmNuts,
-    hillTrunks,
-    hillCrowns,
-  ]) {
+  for (const mesh of [broadTrunks, palmTrunks, hillTrunks]) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
   }
+  for (const mesh of [broadCrowns, palmCrowns, hillCrowns]) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = false;
+  }
+  palmNuts.castShadow = false;
+  palmNuts.receiveShadow = false;
+  palmNuts.layers.set(1);
 
   const matrix = new Matrix4();
   const quaternion = new Quaternion();

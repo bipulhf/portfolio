@@ -454,8 +454,7 @@
   text-underline-offset: 0.25em;
 }
 .studio-site .public-theme-toggle-dock .public-theme-toggle {
-  background: rgba(252, 250, 255, 0.92);
-  backdrop-filter: blur(14px);
+  background: rgba(252, 250, 255, 0.96);
   border-color: rgba(255, 255, 255, 0.9);
   box-shadow:
     0 3px 0 rgba(154, 148, 200, 0.35),

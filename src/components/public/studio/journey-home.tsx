@@ -68,7 +68,9 @@ export default function JourneyHome({
 }: Readonly<{ blogs: SerializedBlogCard[]; projects: SerializedProjectCard[] }>) {
   const engineRef = useRef<JourneyEngine | null>(null);
   const stopRef = useRef(0);
+  const pausedRef = useRef(false);
   const heroRef = useRef<HTMLElement>(null);
+  const outroRef = useRef<HTMLElement>(null);
   const stationRefs = useRef<(HTMLElement | null)[]>([]);
   const progressRef = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
@@ -77,6 +79,7 @@ export default function JourneyHome({
 
   useEffect(() => {
     let anchors: number[] = [];
+    let outroTop = Infinity;
 
     function measure() {
       const half = window.innerHeight / 2;
@@ -84,9 +87,10 @@ export default function JourneyHome({
       anchors = sections.map((el, index) =>
         index === 0 || !el ? 0 : el.offsetTop + el.offsetHeight / 2 - half,
       );
+      outroTop = outroRef.current ? outroRef.current.offsetTop : Infinity;
     }
 
-    function update() {
+    function syncEngine() {
       const y = window.scrollY;
       let stop = anchors.length - 1;
       for (let i = 1; i < anchors.length; i++) {
@@ -96,25 +100,38 @@ export default function JourneyHome({
           break;
         }
       }
+      const occluded = y >= outroTop;
       stopRef.current = stop;
+      pausedRef.current = occluded;
       engineRef.current?.setTarget(stop);
+      engineRef.current?.setPaused(occluded);
+    }
+
+    function syncUi() {
+      const stop = stopRef.current;
       if (progressRef.current) {
         progressRef.current.style.transform = `scaleX(${(stop / TOTAL).toFixed(4)})`;
       }
       setActive((previous) => (previous === Math.round(stop) ? previous : Math.round(stop)));
     }
 
-    const onScroll = rafThrottle(update);
+    const onUiScroll = rafThrottle(syncUi);
+    function onScroll() {
+      syncEngine();
+      onUiScroll();
+    }
     const onResize = rafThrottle(() => {
       measure();
-      update();
+      syncEngine();
+      syncUi();
     });
     measure();
-    update();
+    syncEngine();
+    syncUi();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
-      onScroll.cancel();
+      onUiScroll.cancel();
       onResize.cancel();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -126,7 +143,7 @@ export default function JourneyHome({
   return (
     <div className="journey">
       <PaintedBackdrop />
-      <JourneyCanvas engineRef={engineRef} initialStop={stopRef} />
+      <JourneyCanvas engineRef={engineRef} initialPaused={pausedRef} initialStop={stopRef} />
       <div aria-hidden="true" className="journey-progress">
         <span ref={progressRef} />
       </div>
@@ -253,7 +270,7 @@ export default function JourneyHome({
         ))}
       </ol>
 
-      <section aria-labelledby="journey-work-title" className="journey-outro" id="work">
+      <section aria-labelledby="journey-work-title" className="journey-outro" id="work" ref={outroRef}>
         <div className="studio-container">
           <p className="journey-eyebrow">Selected work</p>
           <h2 id="journey-work-title">What I've shipped</h2>

@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -12,10 +13,166 @@ import {
   PlaneGeometry,
   PointLight,
   SphereGeometry,
+  Sprite,
+  SpriteMaterial,
   TorusGeometry,
   Vector3,
 } from "three";
 import type { TextureBank } from "./journey-textures";
+
+type BoatMaterials = Readonly<{
+  hullWood: MeshStandardMaterial;
+  plankMat: MeshStandardMaterial;
+  darkWood: MeshStandardMaterial;
+  bambooMat: MeshStandardMaterial;
+  thatchMat: MeshStandardMaterial;
+  brassMat: MeshStandardMaterial;
+  ironMat: MeshStandardMaterial;
+  ropeMat: MeshStandardMaterial;
+  harikenGlass: MeshStandardMaterial;
+  sailMat: MeshStandardMaterial;
+  kurtaMat: MeshStandardMaterial;
+  lungiMat: MeshStandardMaterial;
+  skinMat: MeshStandardMaterial;
+}>;
+
+type GhatMaterials = Readonly<{
+  stoneMat: MeshStandardMaterial;
+  wetStoneMat: MeshStandardMaterial;
+  plankMat: MeshStandardMaterial;
+  pilingMat: MeshStandardMaterial;
+  ironMat: MeshStandardMaterial;
+  lampGlass: MeshStandardMaterial;
+}>;
+
+const boatMaterialCache = new WeakMap<TextureBank, BoatMaterials>();
+const ghatMaterialCache = new WeakMap<TextureBank, GhatMaterials>();
+
+function getBoatMaterials(textures: TextureBank): BoatMaterials {
+  let mats = boatMaterialCache.get(textures);
+  if (mats) return mats;
+
+  mats = {
+    hullWood: new MeshStandardMaterial({
+      color: "#6b472b",
+      map: textures.wood.map,
+      normalMap: textures.wood.normalMap,
+      roughnessMap: textures.wood.roughnessMap,
+      roughness: 0.82,
+      vertexColors: true,
+    }),
+    plankMat: new MeshStandardMaterial({
+      color: "#8f6544",
+      map: textures.wood.map,
+      normalMap: textures.wood.normalMap,
+      roughness: 0.84,
+    }),
+    darkWood: new MeshStandardMaterial({
+      color: "#3f2918",
+      map: textures.wood.map,
+      roughness: 0.88,
+    }),
+    bambooMat: new MeshStandardMaterial({
+      color: "#b78d4a",
+      map: textures.wood.map,
+      normalMap: textures.wood.normalMap,
+      roughness: 0.78,
+    }),
+    thatchMat: new MeshStandardMaterial({
+      color: "#fff3dc",
+      map: textures.thatch.map,
+      normalMap: textures.thatch.normalMap,
+      roughness: 0.9,
+      side: DoubleSide,
+    }),
+    brassMat: new MeshStandardMaterial({
+      color: "#c99a42",
+      metalness: 0.86,
+      roughness: 0.26,
+    }),
+    ironMat: new MeshStandardMaterial({
+      color: "#2b2f36",
+      metalness: 0.8,
+      roughness: 0.42,
+    }),
+    ropeMat: new MeshStandardMaterial({
+      color: "#b59a6a",
+      roughness: 0.94,
+    }),
+    harikenGlass: new MeshStandardMaterial({
+      color: "#fff1cc",
+      emissive: "#ffaa44",
+      emissiveIntensity: 0.3,
+      roughness: 0.2,
+      metalness: 0.05,
+    }),
+    sailMat: new MeshStandardMaterial({
+      map: textures.sail.map,
+      normalMap: textures.sail.normalMap,
+      roughness: 0.88,
+      metalness: 0,
+      side: DoubleSide,
+    }),
+    kurtaMat: new MeshStandardMaterial({ color: "#d6cfc2", roughness: 0.9 }),
+    lungiMat: new MeshStandardMaterial({ color: "#2d4862", roughness: 0.9 }),
+    skinMat: new MeshStandardMaterial({ color: "#9c6b49", roughness: 0.8 }),
+  };
+  boatMaterialCache.set(textures, mats);
+  return mats;
+}
+
+function getGhatMaterials(textures: TextureBank, lanternMaterials: MeshStandardMaterial[]): GhatMaterials {
+  let mats = ghatMaterialCache.get(textures);
+  if (mats) {
+    if (!lanternMaterials.includes(mats.lampGlass)) {
+      lanternMaterials.push(mats.lampGlass);
+    }
+    return mats;
+  }
+
+  const lampGlass = new MeshStandardMaterial({
+    color: "#fff0c8",
+    emissive: "#ffb85c",
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+  });
+  lanternMaterials.push(lampGlass);
+
+  mats = {
+    stoneMat: new MeshStandardMaterial({
+      color: "#cbc2b0",
+      map: textures.stone.map,
+      normalMap: textures.stone.normalMap,
+      roughnessMap: textures.stone.roughnessMap,
+      roughness: 0.84,
+    }),
+    wetStoneMat: new MeshStandardMaterial({
+      color: "#6d6a5e",
+      map: textures.stone.map,
+      normalMap: textures.stone.normalMap,
+      roughness: 0.34,
+    }),
+    plankMat: new MeshStandardMaterial({
+      color: "#825c3e",
+      map: textures.wood.map,
+      normalMap: textures.wood.normalMap,
+      roughness: 0.85,
+    }),
+    pilingMat: new MeshStandardMaterial({
+      color: "#4a3220",
+      map: textures.wood.map,
+      roughness: 0.9,
+    }),
+    ironMat: new MeshStandardMaterial({
+      color: "#22272f",
+      metalness: 0.82,
+      roughness: 0.35,
+    }),
+    lampGlass,
+  };
+  ghatMaterialCache.set(textures, mats);
+  return mats;
+}
 
 export type BoatRig = Readonly<{
   group: Group;
@@ -196,60 +353,21 @@ function buildCanopyGeometry(): BufferGeometry {
  */
 export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
   const boat = new Group();
-
-  const hullWood = new MeshStandardMaterial({
-    color: "#6b472b",
-    map: textures.wood.map,
-    normalMap: textures.wood.normalMap,
-    roughnessMap: textures.wood.roughnessMap,
-    roughness: 0.82,
-    vertexColors: true,
-  });
-  const plankMat = new MeshStandardMaterial({
-    color: "#8f6544",
-    map: textures.wood.map,
-    normalMap: textures.wood.normalMap,
-    roughness: 0.84,
-  });
-  const darkWood = new MeshStandardMaterial({
-    color: "#3f2918",
-    map: textures.wood.map,
-    roughness: 0.88,
-  });
-  const bambooMat = new MeshStandardMaterial({
-    color: "#b78d4a",
-    map: textures.wood.map,
-    normalMap: textures.wood.normalMap,
-    roughness: 0.78,
-  });
-  const thatchMat = new MeshStandardMaterial({
-    color: "#fff3dc",
-    map: textures.thatch.map,
-    normalMap: textures.thatch.normalMap,
-    roughness: 0.9,
-    side: DoubleSide,
-  });
-  const brassMat = new MeshStandardMaterial({
-    color: "#c99a42",
-    metalness: 0.86,
-    roughness: 0.26,
-  });
-  const ironMat = new MeshStandardMaterial({
-    color: "#2b2f36",
-    metalness: 0.8,
-    roughness: 0.42,
-  });
-  const ropeMat = new MeshStandardMaterial({
-    color: "#b59a6a",
-    roughness: 0.94,
-  });
-  const harikenGlass = new MeshStandardMaterial({
-    color: "#fff1cc",
-    emissive: "#ffaa44",
-    emissiveIntensity: 0.3,
-    roughness: 0.2,
-    metalness: 0.05,
-  });
+  const {
+    hullWood,
+    plankMat,
+    darkWood,
+    bambooMat,
+    thatchMat,
+    brassMat,
+    ironMat,
+    ropeMat,
+    harikenGlass,
+    sailMat,
+    kurtaMat,
+    lungiMat,
+    skinMat,
+  } = getBoatMaterials(textures);
 
   // 1. Lofted wooden hull & inner ribs/floorboards/thwarts
   addPart(boat, buildHullGeometry(), hullWood, 0, 0.14, 0);
@@ -279,6 +397,7 @@ export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
 
   // 3. Swinging brass hariken lantern suspended in front of the canopy
   const lanternPivot = new Group();
+  lanternPivot.userData.dynamic = true;
   lanternPivot.position.set(0, 1.04, -0.62);
   addPart(lanternPivot, new CylinderGeometry(0.015, 0.015, 0.14, 5), ironMat, 0, -0.06, 0, false);
   addPart(lanternPivot, new ConeGeometry(0.11, 0.08, 10), brassMat, 0, -0.14, 0, false);
@@ -291,10 +410,27 @@ export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
   bracket.rotation.x = Math.PI / 2 - 0.18;
 
   let lanternLight: PointLight | null = null;
+  let lanternHalo: Sprite | null = null;
+  let lanternHaloMat: SpriteMaterial | null = null;
   if (withSail) {
     lanternLight = new PointLight("#ffb35c", 0, 14, 1.7);
     lanternLight.position.set(0, -0.24, 0);
     lanternPivot.add(lanternLight);
+
+    lanternHaloMat = new SpriteMaterial({
+      map: textures.softGlow,
+      color: "#ffbe66",
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    lanternHalo = new Sprite(lanternHaloMat);
+    lanternHalo.position.set(0, -0.22, 0);
+    lanternHalo.scale.setScalar(1.4);
+    lanternHalo.layers.set(1);
+    lanternHalo.visible = false;
+    lanternPivot.add(lanternHalo);
   }
 
   // 4. Billowing patched sail, bamboo mast, rigging stays, steering oar & seated boatman
@@ -335,19 +471,14 @@ export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
       sPos.setZ(i, belly);
     }
     sailGeo.computeVertexNormals();
-    const sailMat = new MeshStandardMaterial({
-      map: textures.sail.map,
-      normalMap: textures.sail.normalMap,
-      roughness: 0.88,
-      metalness: 0,
-      side: DoubleSide,
-    });
     sailMesh = addPart(boat, sailGeo, sailMat, 0.06, 2.8, -1.15);
+    sailMesh.userData.dynamic = true;
     sailMesh.rotation.y = Math.PI / 2 + 0.14;
     sailMesh.rotation.x = 0.04;
 
     // Stern steering oar (boitha)
     oarPivot = new Group();
+    oarPivot.userData.dynamic = true;
     oarPivot.position.set(0.46, 0.58, 2.38);
     const shaft = addPart(oarPivot, new CylinderGeometry(0.026, 0.032, 2.1, 6), bambooMat, 0, -0.55, 0.55);
     shaft.rotation.x = 0.68;
@@ -357,10 +488,8 @@ export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
 
     // Traditional boatman silhouette seated at stern wearing a conical woven mathal hat
     boatmanGroup = new Group();
+    boatmanGroup.userData.dynamic = true;
     boatmanGroup.position.set(0.18, 0.48, 2.02);
-    const kurtaMat = new MeshStandardMaterial({ color: "#d6cfc2", roughness: 0.9 });
-    const lungiMat = new MeshStandardMaterial({ color: "#2d4862", roughness: 0.9 });
-    const skinMat = new MeshStandardMaterial({ color: "#9c6b49", roughness: 0.8 });
     addPart(boatmanGroup, new CylinderGeometry(0.2, 0.24, 0.34, 8), lungiMat, 0, 0.16, 0);
     addPart(boatmanGroup, new CylinderGeometry(0.16, 0.21, 0.42, 8), kurtaMat, 0, 0.48, 0);
     addPart(boatmanGroup, new SphereGeometry(0.12, 10, 8), skinMat, 0, 0.78, -0.02);
@@ -384,6 +513,11 @@ export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
       if (lanternLight) {
         lanternLight.intensity = night * 14 * (0.94 + Math.sin(time * 9.5) * 0.06);
       }
+      if (lanternHalo && lanternHaloMat) {
+        const showHalo = night > 0.12;
+        lanternHalo.visible = showHalo;
+        if (showHalo) lanternHaloMat.opacity = night * 0.42;
+      }
       if (sailMesh) {
         const breeze = 1 + Math.sin(time * 2.1) * 0.06 + Math.min(0.28, speed * 0.22);
         sailMesh.scale.z = breeze;
@@ -406,43 +540,10 @@ export function buildBoat(withSail: boolean, textures: TextureBank): BoatRig {
  */
 export function buildGhat(textures: TextureBank, lanternMaterials: MeshStandardMaterial[]) {
   const ghat = new Group();
-
-  const stoneMat = new MeshStandardMaterial({
-    color: "#cbc2b0",
-    map: textures.stone.map,
-    normalMap: textures.stone.normalMap,
-    roughnessMap: textures.stone.roughnessMap,
-    roughness: 0.84,
-  });
-  const wetStoneMat = new MeshStandardMaterial({
-    color: "#6d6a5e",
-    map: textures.stone.map,
-    normalMap: textures.stone.normalMap,
-    roughness: 0.34,
-  });
-  const plankMat = new MeshStandardMaterial({
-    color: "#825c3e",
-    map: textures.wood.map,
-    normalMap: textures.wood.normalMap,
-    roughness: 0.85,
-  });
-  const pilingMat = new MeshStandardMaterial({
-    color: "#4a3220",
-    map: textures.wood.map,
-    roughness: 0.9,
-  });
-  const ironMat = new MeshStandardMaterial({
-    color: "#22272f",
-    metalness: 0.82,
-    roughness: 0.35,
-  });
-  const lampGlass = new MeshStandardMaterial({
-    color: "#fff0c8",
-    emissive: "#ffb85c",
-    emissiveIntensity: 0.35,
-    roughness: 0.25,
-  });
-  lanternMaterials.push(lampGlass);
+  const { stoneMat, wetStoneMat, plankMat, pilingMat, ironMat, lampGlass } = getGhatMaterials(
+    textures,
+    lanternMaterials,
+  );
 
   // Stepped mossy cut-stone staircase descending into the water
   for (let i = 0; i < 6; i++) {

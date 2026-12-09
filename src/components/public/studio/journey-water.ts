@@ -28,7 +28,6 @@ function waterNormals(size: number) {
   ] as const;
 
   const random = createRandom(913);
-  const lattice = new Map<number, Float32Array>();
   const octaves = [
     [4, 0.45],
     [8, 0.28],
@@ -36,39 +35,58 @@ function waterNormals(size: number) {
     [32, 0.09],
     [64, 0.04],
   ] as const;
-  for (const [cells] of octaves) {
-    lattice.set(
-      cells,
-      Float32Array.from({ length: cells * cells }, () => random() * 2 - 1),
-    );
-  }
-
-  const tileNoise = (u: number, v: number, cells: number) => {
-    const grid = lattice.get(cells) as Float32Array;
-    const gx = u * cells;
-    const gy = v * cells;
-    const x0 = Math.floor(gx);
-    const y0 = Math.floor(gy);
-    const fx = gx - x0;
-    const fy = gy - y0;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    const at = (x: number, y: number) => grid[(y % cells) * cells + (x % cells)];
-    const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
-    const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
-    return top + (bottom - top) * sy;
-  };
+  const grids = octaves.map(([cells]) =>
+    Float32Array.from({ length: cells * cells }, () => random() * 2 - 1),
+  );
 
   for (let y = 0; y < size; y++) {
+    const v = y / size;
+    const row = y * size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      const v = y / size;
       let h = 0;
-      for (const [kx, ky, amp, phase] of waves) {
+      for (let w = 0; w < waves.length; w++) {
+        const [kx, ky, amp, phase] = waves[w];
         h += Math.sin(tau * (kx * u + ky * v) + phase) * amp * 0.45;
       }
-      for (const [cells, amp] of octaves) h += tileNoise(u, v, cells) * amp;
-      height[y * size + x] = h;
+      height[row + x] = h;
+    }
+  }
+
+  const x0Arr = new Uint16Array(size);
+  const x1Arr = new Uint16Array(size);
+  const sxArr = new Float32Array(size);
+  for (let o = 0; o < octaves.length; o++) {
+    const [cells, amp] = octaves[o];
+    const grid = grids[o];
+    for (let x = 0; x < size; x++) {
+      const gx = (x / size) * cells;
+      const x0 = Math.floor(gx);
+      const fx = gx - x0;
+      x0Arr[x] = x0 % cells;
+      x1Arr[x] = (x0 + 1) % cells;
+      sxArr[x] = fx * fx * (3 - 2 * fx);
+    }
+    for (let y = 0; y < size; y++) {
+      const gy = (y / size) * cells;
+      const y0 = Math.floor(gy);
+      const fy = gy - y0;
+      const sy = fy * fy * (3 - 2 * fy);
+      const row0 = (y0 % cells) * cells;
+      const row1 = ((y0 + 1) % cells) * cells;
+      const rowOut = y * size;
+      for (let x = 0; x < size; x++) {
+        const x0 = x0Arr[x];
+        const x1 = x1Arr[x];
+        const sx = sxArr[x];
+        const a = grid[row0 + x0];
+        const b = grid[row0 + x1];
+        const c = grid[row1 + x0];
+        const d = grid[row1 + x1];
+        const top = a + (b - a) * sx;
+        const bottom = c + (d - c) * sx;
+        height[rowOut + x] += (top + (bottom - top) * sy) * amp;
+      }
     }
   }
 
@@ -78,24 +96,34 @@ function waterNormals(size: number) {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("2D canvas unavailable");
   const image = context.createImageData(size, size);
-  const at = (x: number, y: number) => height[((y + size) % size) * size + ((x + size) % size)];
-  const normal = new Vector3();
-  const strength = size >= 512 ? 3.0 : 2.3;
+  const data = image.data;
+  const isPow2 = (size & (size - 1)) === 0;
+  const mask = size - 1;
+  const strength = size >= 256 ? 2.5 : 2.1;
   for (let y = 0; y < size; y++) {
+    const ym = isPow2 ? (y - 1) & mask : (y - 1 + size) % size;
+    const yp = isPow2 ? (y + 1) & mask : (y + 1) % size;
+    const row = y * size;
+    const rowM = ym * size;
+    const rowP = yp * size;
     for (let x = 0; x < size; x++) {
-      normal.set((at(x - 1, y) - at(x + 1, y)) * strength, (at(x, y - 1) - at(x, y + 1)) * strength, 1).normalize();
-      const i = (y * size + x) * 4;
-      image.data[i] = (normal.x * 0.5 + 0.5) * 255;
-      image.data[i + 1] = (normal.y * 0.5 + 0.5) * 255;
-      image.data[i + 2] = (normal.z * 0.5 + 0.5) * 255;
-      image.data[i + 3] = 255;
+      const xm = isPow2 ? (x - 1) & mask : (x - 1 + size) % size;
+      const xp = isPow2 ? (x + 1) & mask : (x + 1) % size;
+      const dx = (height[row + xm] - height[row + xp]) * strength;
+      const dy = (height[rowM + x] - height[rowP + x]) * strength;
+      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+      const i = (row + x) * 4;
+      data[i] = (dx * invLen * 0.5 + 0.5) * 255;
+      data[i + 1] = (dy * invLen * 0.5 + 0.5) * 255;
+      data[i + 2] = (invLen * 0.5 + 0.5) * 255;
+      data[i + 3] = 255;
     }
   }
   context.putImageData(image, 0, 0);
   const texture = new CanvasTexture(canvas);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
-  texture.anisotropy = 4;
+  texture.anisotropy = 2;
   return texture;
 }
 
@@ -120,11 +148,11 @@ export type River = Readonly<{
  */
 export function buildRiver(length: number, compact: boolean): River {
   const geometry = new PlaneGeometry(90, length + 200);
-  const normalTexture = waterNormals(compact ? 256 : 512);
+  const normalTexture = waterNormals(compact ? 128 : 256);
 
   const water = new Water(geometry, {
-    textureWidth: compact ? 256 : 512,
-    textureHeight: compact ? 256 : 512,
+    textureWidth: compact ? 192 : 256,
+    textureHeight: compact ? 192 : 256,
     waterNormals: normalTexture,
     sunDirection: new Vector3(0, 1, 0),
     sunColor: 0xffffff,
@@ -135,6 +163,19 @@ export function buildRiver(length: number, compact: boolean): River {
   water.rotation.x = -Math.PI / 2;
   water.position.set(riverX(-length / 2), WATER_LEVEL, -length / 2);
   water.receiveShadow = true;
+
+  // World matrices were just updated at the start of renderer.render(), so skip
+  // a redundant full-scene matrix traversal during the planar mirror pass.
+  const baseOnBeforeRender = water.onBeforeRender;
+  water.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+    const prevAutoUpdate = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
+    try {
+      baseOnBeforeRender.call(this, renderer, scene, camera, geometry, material, group);
+    } finally {
+      scene.matrixWorldAutoUpdate = prevAutoUpdate;
+    }
+  };
 
   const uniforms = water.material.uniforms;
   uniforms.size.value = 4.2;
@@ -189,24 +230,27 @@ uniform float uNight;`,
 					float shoreFoam = clamp( shoreEdge, 0.0, 1.0 ) * smoothstep( 0.25, 0.82, sin( worldPosition.z * 1.4 + time * 1.8 + noise.x * 2.5 ) * 0.5 + 0.5 ) * 0.34;
 
 					vec2 rel = worldPosition.xz - uBoatPos.xz;
-					vec2 fwd = normalize( uBoatDir );
-					vec2 right = vec2( -fwd.y, fwd.x );
-					float along = -dot( rel, fwd );
-					float across = dot( rel, right );
-					float wakeStrength = clamp( 0.14 + uBoatSpeed * 0.72, 0.14, 1.0 );
-					float inWakeZ = smoothstep( -3.1, -1.6, along ) * ( 1.0 - smoothstep( 12.0, 26.0, along ) );
-					float armHalfWidth = 0.65 + max( 0.0, along + 2.5 ) * 0.32;
-					float armDist = abs( across ) - armHalfWidth;
-					float armWave = exp( -armDist * armDist * 2.4 ) * sin( armDist * 7.5 - time * 5.2 ) * inWakeZ * wakeStrength;
-					float armCrest = exp( -armDist * armDist * 3.8 ) * inWakeZ * wakeStrength;
-					float signAcross = across >= 0.0 ? 1.0 : -1.0;
-					surfaceNormal.xz += right * ( signAcross * armWave * 0.36 );
-					float ds = along - 3.35;
-					float db = along + 3.15;
-					float sternTurbulence = exp( -( ds * ds ) * 0.9 ) * exp( -across * across * 1.6 ) * wakeStrength;
-					float bowFoam = exp( -( db * db ) * 3.2 ) * exp( -across * across * 3.5 ) * wakeStrength * 0.8;
-					float wakeFoam = clamp( armCrest * 0.55 + sternTurbulence * 0.65 + bowFoam, 0.0, 1.0 ) * ( 0.65 + 0.35 * clamp( noise.x + noise.y, 0.0, 1.0 ) );
-					surfaceNormal = normalize( surfaceNormal );`,
+					float wakeFoam = 0.0;
+					if ( abs( rel.x ) < 16.0 && abs( rel.y ) < 30.0 ) {
+						vec2 fwd = normalize( uBoatDir );
+						vec2 right = vec2( -fwd.y, fwd.x );
+						float along = -dot( rel, fwd );
+						float across = dot( rel, right );
+						float wakeStrength = clamp( 0.14 + uBoatSpeed * 0.72, 0.14, 1.0 );
+						float inWakeZ = smoothstep( -3.1, -1.6, along ) * ( 1.0 - smoothstep( 12.0, 26.0, along ) );
+						float armHalfWidth = 0.65 + max( 0.0, along + 2.5 ) * 0.32;
+						float armDist = abs( across ) - armHalfWidth;
+						float armWave = exp( -armDist * armDist * 2.4 ) * sin( armDist * 7.5 - time * 5.2 ) * inWakeZ * wakeStrength;
+						float armCrest = exp( -armDist * armDist * 3.8 ) * inWakeZ * wakeStrength;
+						float signAcross = across >= 0.0 ? 1.0 : -1.0;
+						surfaceNormal.xz += right * ( signAcross * armWave * 0.36 );
+						float ds = along - 3.35;
+						float db = along + 3.15;
+						float sternTurbulence = exp( -( ds * ds ) * 0.9 ) * exp( -across * across * 1.6 ) * wakeStrength;
+						float bowFoam = exp( -( db * db ) * 3.2 ) * exp( -across * across * 3.5 ) * wakeStrength * 0.8;
+						wakeFoam = clamp( armCrest * 0.55 + sternTurbulence * 0.65 + bowFoam, 0.0, 1.0 ) * ( 0.65 + 0.35 * clamp( noise.x + noise.y, 0.0, 1.0 ) );
+						surfaceNormal = normalize( surfaceNormal );
+					}`,
     )
     .replace(
       "vec3 scatter = max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor;",

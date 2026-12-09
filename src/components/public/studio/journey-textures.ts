@@ -5,7 +5,6 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   type Texture,
-  Vector3,
 } from "three";
 import { createRandom } from "./journey-world";
 
@@ -52,31 +51,43 @@ function tileableNoise(
 ) {
   const random = createRandom(seed);
   const values = new Float32Array(size * size);
+  const x0Arr = new Uint16Array(size);
+  const x1Arr = new Uint16Array(size);
+  const sxArr = new Float32Array(size);
   let totalAmp = 0;
   for (const [cells, amp] of octaves) {
     totalAmp += amp;
     const cx = Math.max(2, Math.round(cells * stretchX));
     const cy = Math.max(2, Math.round(cells * stretchY));
     const grid = Float32Array.from({ length: cx * cy }, () => random());
+    for (let x = 0; x < size; x++) {
+      const gx = (x / size) * cx;
+      const x0 = Math.floor(gx);
+      const fx = gx - x0;
+      x0Arr[x] = x0;
+      x1Arr[x] = (x0 + 1) % cx;
+      sxArr[x] = fx * fx * (3 - 2 * fx);
+    }
     for (let y = 0; y < size; y++) {
       const gy = (y / size) * cy;
       const y0 = Math.floor(gy);
       const fy = gy - y0;
       const sy = fy * fy * (3 - 2 * fy);
       const y1 = (y0 + 1) % cy;
+      const row0 = y0 * cx;
+      const row1 = y1 * cx;
+      const rowOut = y * size;
       for (let x = 0; x < size; x++) {
-        const gx = (x / size) * cx;
-        const x0 = Math.floor(gx);
-        const fx = gx - x0;
-        const sx = fx * fx * (3 - 2 * fx);
-        const x1 = (x0 + 1) % cx;
-        const a = grid[y0 * cx + x0];
-        const b = grid[y0 * cx + x1];
-        const c = grid[y1 * cx + x0];
-        const d = grid[y1 * cx + x1];
+        const x0 = x0Arr[x];
+        const x1 = x1Arr[x];
+        const sx = sxArr[x];
+        const a = grid[row0 + x0];
+        const b = grid[row0 + x1];
+        const c = grid[row1 + x0];
+        const d = grid[row1 + x1];
         const top = a + (b - a) * sx;
         const bottom = c + (d - c) * sx;
-        values[y * size + x] += (top + (bottom - top) * sy) * amp;
+        values[rowOut + x] += (top + (bottom - top) * sy) * amp;
       }
     }
   }
@@ -97,50 +108,53 @@ function makeCanvas(width: number, height: number) {
 
 function dataToTexture(
   size: number,
-  paint: (x: number, y: number, idx: number) => readonly [number, number, number, number?],
+  fill: (data: Uint8ClampedArray, size: number) => void,
   srgb: boolean,
   repeat = true,
+  anisotropy = 2,
 ) {
   const { canvas, ctx } = makeCanvas(size, size);
   const image = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const idx = y * size + x;
-      const [r, g, b, a = 255] = paint(x, y, idx);
-      const o = idx * 4;
-      image.data[o] = clampByte(r);
-      image.data[o + 1] = clampByte(g);
-      image.data[o + 2] = clampByte(b);
-      image.data[o + 3] = clampByte(a);
-    }
-  }
+  fill(image.data, size);
   ctx.putImageData(image, 0, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   texture.wrapS = repeat ? RepeatWrapping : ClampToEdgeWrapping;
   texture.wrapT = repeat ? RepeatWrapping : ClampToEdgeWrapping;
-  texture.anisotropy = 4;
+  texture.anisotropy = anisotropy;
   return texture;
 }
 
 /** Computes a tileable tangent-space normal map from a scalar height field via central differences. */
-function heightToNormalMap(height: Float32Array, size: number, strength: number): CanvasTexture {
-  const normal = new Vector3();
-  const at = (x: number, y: number) => {
-    const wx = ((x % size) + size) % size;
-    const wy = ((y % size) + size) % size;
-    return height[wy * size + wx];
-  };
+function heightToNormalMap(height: Float32Array, size: number, strength: number, anisotropy = 2): CanvasTexture {
+  const isPow2 = (size & (size - 1)) === 0;
+  const mask = size - 1;
   return dataToTexture(
     size,
-    (x, y) => {
-      const dx = (at(x - 1, y) - at(x + 1, y)) * strength;
-      const dy = (at(x, y - 1) - at(x, y + 1)) * strength;
-      normal.set(dx, dy, 1).normalize();
-      return [(normal.x * 0.5 + 0.5) * 255, (normal.y * 0.5 + 0.5) * 255, (normal.z * 0.5 + 0.5) * 255];
+    (data) => {
+      for (let y = 0; y < size; y++) {
+        const ym = isPow2 ? (y - 1) & mask : (y - 1 + size) % size;
+        const yp = isPow2 ? (y + 1) & mask : (y + 1) % size;
+        const row = y * size;
+        const rowM = ym * size;
+        const rowP = yp * size;
+        for (let x = 0; x < size; x++) {
+          const xm = isPow2 ? (x - 1) & mask : (x - 1 + size) % size;
+          const xp = isPow2 ? (x + 1) & mask : (x + 1) % size;
+          const dx = (height[row + xm] - height[row + xp]) * strength;
+          const dy = (height[rowM + x] - height[rowP + x]) * strength;
+          const invLen = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+          const o = (row + x) * 4;
+          data[o] = (dx * invLen * 0.5 + 0.5) * 255;
+          data[o + 1] = (dy * invLen * 0.5 + 0.5) * 255;
+          data[o + 2] = (invLen * 0.5 + 0.5) * 255;
+          data[o + 3] = 255;
+        }
+      }
     },
     false,
     true,
+    anisotropy,
   );
 }
 
@@ -152,7 +166,7 @@ export function createTextureBank(compact: boolean): TextureBank {
     return texture;
   };
 
-  const size = compact ? 128 : 256;
+  const size = compact ? 64 : 128;
 
   // 1. Ground: mottled soil/grass albedo + tangent normal + roughness
   function buildGround(): PbrSet {
@@ -167,21 +181,35 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const v = 0.76 + broad[i] * 0.18 + (grain[i] - 0.5) * 0.1;
-          const lum = v * 255;
-          return [lum * 0.99, lum * 1.02, lum * 0.92];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const v = 0.76 + broad[i] * 0.18 + (grain[i] - 0.5) * 0.1;
+            const lum = v * 255;
+            const o = i * 4;
+            data[o] = lum * 0.99;
+            data[o + 1] = lum * 1.02;
+            data[o + 2] = lum * 0.92;
+            data[o + 3] = 255;
+          }
         },
         true,
+        true,
+        4,
       ),
     );
-    const normalMap = track(heightToNormalMap(height, size, 2.8));
+    const normalMap = track(heightToNormalMap(height, size, 2.8, 4));
     const roughnessMap = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const r = (0.82 + (1 - fine[i]) * 0.16) * 255;
-          return [r, r, r];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const r = (0.82 + (1 - fine[i]) * 0.16) * 255;
+            const o = i * 4;
+            data[o] = r;
+            data[o + 1] = r;
+            data[o + 2] = r;
+            data[o + 3] = 255;
+          }
         },
         false,
       ),
@@ -212,12 +240,22 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (x, _y, i) => {
-          const plankIdx = Math.floor((x / size) * plankCount);
-          const plankTone = 0.92 + ((plankIdx * 17) % 5) * 0.035;
-          const h = height[i];
-          const shade = (0.72 + h * 0.28) * plankTone;
-          return [242 * shade, 234 * shade, 224 * shade];
+        (data) => {
+          for (let y = 0; y < size; y++) {
+            const row = y * size;
+            for (let x = 0; x < size; x++) {
+              const i = row + x;
+              const plankIdx = Math.floor((x / size) * plankCount);
+              const plankTone = 0.92 + ((plankIdx * 17) % 5) * 0.035;
+              const h = height[i];
+              const shade = (0.72 + h * 0.28) * plankTone;
+              const o = i * 4;
+              data[o] = 242 * shade;
+              data[o + 1] = 234 * shade;
+              data[o + 2] = 224 * shade;
+              data[o + 3] = 255;
+            }
+          }
         },
         true,
       ),
@@ -226,9 +264,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const roughnessMap = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const r = (0.74 + (1 - height[i]) * 0.22) * 255;
-          return [r, r, r];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const r = (0.74 + (1 - height[i]) * 0.22) * 255;
+            const o = i * 4;
+            data[o] = r;
+            data[o + 1] = r;
+            data[o + 2] = r;
+            data[o + 3] = 255;
+          }
         },
         false,
       ),
@@ -260,9 +304,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const v = 0.65 + height[i] * 0.35;
-          return [225 * v, 195 * v, 138 * v];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const v = 0.65 + height[i] * 0.35;
+            const o = i * 4;
+            data[o] = 225 * v;
+            data[o + 1] = 195 * v;
+            data[o + 2] = 138 * v;
+            data[o + 3] = 255;
+          }
         },
         true,
       ),
@@ -298,14 +348,23 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const v = brickVariation[i];
-          if (v < 0) {
-            const m = 206 + noise[i] * 22;
-            return [m, m * 0.98, m * 0.93];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const v = brickVariation[i];
+            const o = i * 4;
+            if (v < 0) {
+              const m = 206 + noise[i] * 22;
+              data[o] = m;
+              data[o + 1] = m * 0.98;
+              data[o + 2] = m * 0.93;
+            } else {
+              const warmth = 0.84 + v * 0.18 + (noise[i] - 0.5) * 0.1;
+              data[o] = 238 * warmth;
+              data[o + 1] = 224 * warmth;
+              data[o + 2] = 214 * warmth;
+            }
+            data[o + 3] = 255;
           }
-          const warmth = 0.84 + v * 0.18 + (noise[i] - 0.5) * 0.1;
-          return [238 * warmth, 224 * warmth, 214 * warmth];
         },
         true,
       ),
@@ -314,9 +373,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const roughnessMap = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const r = brickVariation[i] < 0 ? 245 : (0.78 + (1 - noise[i]) * 0.16) * 255;
-          return [r, r, r];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const r = brickVariation[i] < 0 ? 245 : (0.78 + (1 - noise[i]) * 0.16) * 255;
+            const o = i * 4;
+            data[o] = r;
+            data[o + 1] = r;
+            data[o + 2] = r;
+            data[o + 3] = 255;
+          }
         },
         false,
       ),
@@ -335,9 +400,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const v = (0.86 + (pit[i] - 0.5) * 0.12 - streak[i] * 0.08) * 255;
-          return [v, v * 0.99, v * 0.96];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const v = (0.86 + (pit[i] - 0.5) * 0.12 - streak[i] * 0.08) * 255;
+            const o = i * 4;
+            data[o] = v;
+            data[o + 1] = v * 0.99;
+            data[o + 2] = v * 0.96;
+            data[o + 3] = 255;
+          }
         },
         true,
       ),
@@ -346,9 +417,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const roughnessMap = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const r = (0.8 + (1 - pit[i]) * 0.16) * 255;
-          return [r, r, r];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const r = (0.8 + (1 - pit[i]) * 0.16) * 255;
+            const o = i * 4;
+            data[o] = r;
+            data[o + 1] = r;
+            data[o + 2] = r;
+            data[o + 3] = 255;
+          }
         },
         false,
       ),
@@ -381,13 +458,16 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const m = Math.max(0, moss[i] - 0.56) * 1.4;
-          const base = isJoint[i] ? 0.56 : 0.78 + noise[i] * 0.24;
-          const r = 210 * base * (1 - m * 0.35);
-          const g = 205 * base * (1 + m * 0.05);
-          const b = 192 * base * (1 - m * 0.4);
-          return [r, g, b];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const m = Math.max(0, moss[i] - 0.56) * 1.4;
+            const base = isJoint[i] ? 0.56 : 0.78 + noise[i] * 0.24;
+            const o = i * 4;
+            data[o] = 210 * base * (1 - m * 0.35);
+            data[o + 1] = 205 * base * (1 + m * 0.05);
+            data[o + 2] = 192 * base * (1 - m * 0.4);
+            data[o + 3] = 255;
+          }
         },
         true,
       ),
@@ -396,9 +476,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const roughnessMap = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const r = (isJoint[i] ? 0.96 : 0.74 + (1 - noise[i]) * 0.22) * 255;
-          return [r, r, r];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const r = (isJoint[i] ? 0.96 : 0.74 + (1 - noise[i]) * 0.22) * 255;
+            const o = i * 4;
+            data[o] = r;
+            data[o + 1] = r;
+            data[o + 2] = r;
+            data[o + 3] = 255;
+          }
         },
         false,
       ),
@@ -422,9 +508,15 @@ export function createTextureBank(compact: boolean): TextureBank {
     const roughnessMap = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const r = (0.48 + (1 - height[i]) * 0.24) * 255;
-          return [r, r, r];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const r = (0.48 + (1 - height[i]) * 0.24) * 255;
+            const o = i * 4;
+            data[o] = r;
+            data[o + 1] = r;
+            data[o + 2] = r;
+            data[o + 3] = 255;
+          }
         },
         false,
       ),
@@ -528,10 +620,16 @@ export function createTextureBank(compact: boolean): TextureBank {
     const map = track(
       dataToTexture(
         size,
-        (_x, _y, i) => {
-          const h = height[i];
-          const tone = 0.48 + h * 0.55;
-          return [112 * tone, 88 * tone, 68 * tone];
+        (data) => {
+          for (let i = 0; i < height.length; i++) {
+            const h = height[i];
+            const tone = 0.48 + h * 0.55;
+            const o = i * 4;
+            data[o] = 112 * tone;
+            data[o + 1] = 88 * tone;
+            data[o + 2] = 68 * tone;
+            data[o + 3] = 255;
+          }
         },
         true,
       ),
@@ -714,16 +812,22 @@ export function createTextureBank(compact: boolean): TextureBank {
 
   // 15. Cratered lunar surface with soft maria (tileable so spherical UV wraps seamlessly)
   function buildMoon(): CanvasTexture {
-    const s = 256;
+    const s = 128;
     const maria = tileableNoise(s, 771, [[4, 0.55], [10, 0.3], [24, 0.15]]);
     const craters = tileableNoise(s, 779, [[18, 0.5], [44, 0.5]]);
     const texture = track(
       dataToTexture(
         s,
-        (_x, _y, i) => {
-          const mare = maria[i] < 0.47 ? 0.8 : 1;
-          const shade = (0.86 + craters[i] * 0.14) * mare;
-          return [238 * shade, 241 * shade, 250 * shade];
+        (data) => {
+          for (let i = 0; i < maria.length; i++) {
+            const mare = maria[i] < 0.47 ? 0.8 : 1;
+            const shade = (0.86 + craters[i] * 0.14) * mare;
+            const o = i * 4;
+            data[o] = 238 * shade;
+            data[o + 1] = 241 * shade;
+            data[o + 2] = 250 * shade;
+            data[o + 3] = 255;
+          }
         },
         true,
         true,

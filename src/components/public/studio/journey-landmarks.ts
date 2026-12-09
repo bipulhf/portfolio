@@ -12,10 +12,8 @@ import {
   type Material,
   Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  PointLight,
   ShaderMaterial,
   Shape,
   SphereGeometry,
@@ -197,12 +195,11 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
 
   const carPaint = (color: string) =>
     cached(`car:${color}`, () =>
-      new MeshPhysicalMaterial({
+      new MeshStandardMaterial({
         color,
-        metalness: 0.55,
-        roughness: 0.18,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
+        metalness: 0.6,
+        roughness: 0.16,
+        envMapIntensity: 1.5,
       }),
     );
 
@@ -582,6 +579,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
 
     // Metallic gold trophy with handles on walnut pedestal
     const trophyGroup = new Group();
+    trophyGroup.userData.dynamic = true;
     trophyGroup.position.set(0, 2.48, 0);
     box(trophyGroup, 0.88, 0.22, 0.88, walnut, 0, 0, 0);
     add(trophyGroup, new CylinderGeometry(0.16, 0.32, 0.55, 14), gold, 0, 0.48, 0);
@@ -751,6 +749,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
     add(g, new CylinderGeometry(0.18, 0.42, 11.2, 12), fiberglass, -3, 5.6, -1);
     box(g, 0.68, 0.62, 1.35, fiberglass, -3, 11.1, -1);
     const rotor = new Group();
+    rotor.userData.dynamic = true;
     rotor.position.set(-3, 11.4, -0.22);
     const spinner = add(rotor, new ConeGeometry(0.26, 0.55, 12), fiberglass, 0, 0, 0.18, 0, false);
     spinner.rotation.x = Math.PI / 2;
@@ -795,6 +794,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
     const dish = add(g, new SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), fiberglass, tx, 6.7, tz + 0.45);
     dish.rotation.x = Math.PI / 2;
     const beacon = add(g, new SphereGeometry(0.15, 8, 6), lanternBulb("#ff4d4d"), tx, hTower + 0.15, tz, 0, false);
+    beacon.userData.dynamic = true;
     kit.animations.push((time) => {
       beacon.visible = Math.sin(time * 3) > 0;
     });
@@ -887,6 +887,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
     box(g, 2.4, 1.1, 2.4, steel, 0, 14.2, -1);
     box(g, 0.18, 2.5, 0.18, mullion, 0, 15.3, -1);
     const tip = add(g, new SphereGeometry(0.18, 8, 6), lanternBulb("#ff5a5a"), 0, 17.9, -1, 0, false);
+    tip.userData.dynamic = true;
     kit.animations.push((time) => {
       tip.visible = Math.sin(time * 2.4) > -0.2;
     });
@@ -902,6 +903,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
     // Brushed-gold kinetic ring sculpture on stone plinth
     box(g, 1.4, 0.5, 1.4, stone("#aba69a"), 4.6, 0, 2.8);
     const ring = add(g, new TorusGeometry(1.15, 0.11, 10, 28), metal("#eab438", 0.2), 4.6, 2.25, 2.8);
+    ring.userData.dynamic = true;
     kit.animations.push((time) => {
       ring.rotation.y = time * 0.9;
     });
@@ -943,6 +945,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
       const headMat = new MeshBasicMaterial({ color: "#ffd98a" });
       lightHeads.push(headMat);
       const lamp = add(g, new ConeGeometry(0.24, 0.46, 10), headMat, lx, 6.22, -2.0, 0, false);
+      lamp.userData.dynamic = true;
       lamp.rotation.x = Math.PI;
 
       const beamMat = new MeshBasicMaterial({
@@ -955,6 +958,7 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
       });
       beamMaterials.push(beamMat);
       const beam = add(g, new ConeGeometry(1.45, 5.4, 14, 1, true), beamMat, lx, 3.45, -1.2, 0, false);
+      beam.userData.dynamic = true;
       beam.rotation.x = -0.28;
     }
 
@@ -1098,10 +1102,8 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
     const flamePlaneB = add(g, new PlaneGeometry(1.35, 1.85, 4, 8), flameMat, 0, 1.02, 0, Math.PI / 2, false);
     flamePlaneA.userData.noShadow = true;
     flamePlaneB.userData.noShadow = true;
-
-    const fireLight = new PointLight("#ffa148", 18, 18, 1.6);
-    fireLight.position.set(0, 1.6, 0);
-    g.add(fireLight);
+    flamePlaneA.userData.dynamic = true;
+    flamePlaneB.userData.dynamic = true;
 
     // Rising glowing sparks
     const sparkSprites: Sprite[] = [];
@@ -1122,8 +1124,6 @@ export function createLandmarkFactory(textures: TextureBank): LandmarkFactory {
 
     kit.animations.push((time) => {
       flameUniforms.uTime.value = time;
-      const flicker = 1 + Math.sin(time * 11) * 0.09 + Math.sin(time * 17.3) * 0.06;
-      fireLight.intensity = 17 * flicker;
       for (let i = 0; i < sparkSprites.length; i++) {
         const p = (time * 0.55 + i / sparkSprites.length) % 1;
         const angle = i * 1.9 + time * 1.2;

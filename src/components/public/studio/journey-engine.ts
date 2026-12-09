@@ -1,7 +1,6 @@
 import {
   ACESFilmicToneMapping,
   Group,
-  HalfFloatType,
   type Mesh,
   type Object3D,
   PCFShadowMap,
@@ -12,16 +11,10 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
-  WebGLRenderTarget,
 } from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { buildAtmosphere } from "./journey-atmosphere";
 import { buildBoat, buildGhat, GHAT_LAMP_LOCAL, type BoatRig } from "./journey-boat";
-import { chunkInstances } from "./journey-chunks";
+import { chunkInstances, mergeStaticMeshes } from "./journey-chunks";
 import { JOURNEY_STATIONS, STATION_SPACING } from "./journey-data";
 import { createLandmarkFactory, type Animate } from "./journey-landmarks";
 import { buildSky } from "./journey-sky";
@@ -48,36 +41,25 @@ export type JourneyProgress = Readonly<{
 export type JourneyEngine = Readonly<{
   /** Where the boat should sail to: 0 is the starting arch, N the last station. */
   setTarget: (stop: number) => void;
+  setPaused: (paused: boolean) => void;
   dispose: () => void;
 }>;
 
 const STOPS = JOURNEY_STATIONS.length;
 const UP = new Vector3(0, 1, 0);
 
-const FinalGradeShader = {
-  uniforms: {
-    tDiffuse: { value: null },
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    varying vec2 vUv;
-    void main() {
-      vec4 col = texture2D(tDiffuse, vUv);
-      vec2 centered = vUv - 0.5;
-      float vig = 1.0 - dot(centered, centered) * 0.28;
-      float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-      vec3 rgb = max(col.rgb, vec3(0.0)) * clamp(vig, 0.84, 1.0) + dither;
-      gl_FragColor = vec4(rgb, 1.0);
-    }
-  `,
-};
+type Cullable = Readonly<{
+  object: Object3D;
+  minZ: number;
+  maxZ: number;
+  maxAhead: number;
+  maxBehind: number;
+}>;
+
+type StationAnimations = Readonly<{
+  object: Object3D;
+  animations: readonly Animate[];
+}>;
 
 /** River z for a stop: the arch is stop 0 at z = 0, stations follow downstream. */
 function stopZ(stop: number) {
@@ -117,12 +99,12 @@ export async function createJourneyEngine(
   const stage = createStage(options.signal);
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: !options.compact && window.devicePixelRatio < 2,
+    antialias: !options.compact,
     powerPreference: "high-performance",
   });
-  // MSAA already smooths desktop edges, so supersampling past 1.35 mostly costs fill rate.
-  const maxPixelRatio = Math.min(window.devicePixelRatio, options.compact ? 1.25 : 1.35);
-  const minPixelRatio = Math.min(maxPixelRatio, options.compact ? 0.75 : 0.9);
+  // Native hardware MSAA smooths edges, so supersampling past 1.35 mostly costs fill rate.
+  const maxPixelRatio = Math.min(window.devicePixelRatio, options.compact ? 1.15 : 1.35);
+  const minPixelRatio = Math.min(maxPixelRatio, options.compact ? 0.75 : 0.85);
   let pixelRatio = maxPixelRatio;
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -130,18 +112,20 @@ export async function createJourneyEngine(
   const shadows = !options.compact;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
 
   const scene = new Scene();
   const world = new Group();
   scene.add(world);
-  const camera = new PerspectiveCamera(56, 1, 0.1, 520);
-  // Render layer 0 (reflected world) and layer 1 (grass, mist) on main camera;
+  const camera = new PerspectiveCamera(56, 1, 0.25, 260);
+  // Render layer 0 (reflected world) and layer 1 (grass, reeds, mist, birds) on main camera;
   // Water's reflection mirror camera only renders layer 0.
   camera.layers.enable(1);
 
   const length = worldLength(STOPS);
-  const animations: Animate[] = [];
   const windTime = { value: 0 };
+  const cullables: Cullable[] = [];
+  const stationAnimations: StationAnimations[] = [];
 
   try {
     options.onProgress?.({ label: "Crafting river & textures…", progress: 25 });
@@ -163,6 +147,7 @@ export async function createJourneyEngine(
 
   const boat = buildBoat(true, textures);
   configureShadows(boat.group);
+  mergeStaticMeshes(boat.group);
   world.add(boat.group);
 
   // Two pooled roving point lights follow the nearest ghat and landmark lamps at dusk/night.
@@ -191,15 +176,24 @@ export async function createJourneyEngine(
   async function buildBanks() {
     await stage();
     const arch = landmarks.buildLandmark("gate");
-    arch.group.position.set(riverX(-6), WATER_LEVEL, -6);
     configureShadows(arch.group);
+    mergeStaticMeshes(arch.group);
+    arch.group.position.set(riverX(-6), WATER_LEVEL, -6);
     world.add(arch.group);
+    cullables.push({ object: arch.group, minZ: -12, maxZ: 0, maxAhead: 220, maxBehind: 24 });
+    if (arch.animations.length) {
+      stationAnimations.push({ object: arch.group, animations: arch.animations });
+    }
     if (arch.lampLocalPos) {
       landmarkLamps.push(arch.lampLocalPos.clone().add(arch.group.position));
     }
+
     const archSign = landmarks.buildSign("gate", false);
+    configureShadows(archSign);
+    mergeStaticMeshes(archSign);
     archSign.position.set(riverX(-6), 3.1, -5.8);
     world.add(archSign);
+    cullables.push({ object: archSign, minZ: -10, maxZ: -2, maxAhead: 220, maxBehind: 24 });
 
     for (let i = 0; i < STOPS; i++) {
       const station = JOURNEY_STATIONS[i];
@@ -208,11 +202,15 @@ export async function createJourneyEngine(
       const spot = onBank(z, station.side, 16);
       keepClear.push(spot);
       const landmark = landmarks.buildLandmark(station.landmark);
+      configureShadows(landmark.group);
+      mergeStaticMeshes(landmark.group);
       landmark.group.position.copy(spot);
       faceRiver(landmark.group, station.side);
-      configureShadows(landmark.group);
       world.add(landmark.group);
-      animations.push(...landmark.animations);
+      cullables.push({ object: landmark.group, minZ: z - 10, maxZ: z + 10, maxAhead: 220, maxBehind: 24 });
+      if (landmark.animations.length) {
+        stationAnimations.push({ object: landmark.group, animations: landmark.animations });
+      }
       if (landmark.lampLocalPos) {
         landmarkLamps.push(
           landmark.lampLocalPos.clone().applyAxisAngle(UP, landmark.group.rotation.y).add(landmark.group.position),
@@ -220,25 +218,31 @@ export async function createJourneyEngine(
       }
 
       const ghat = buildGhat(textures, landmarks.lanternMaterials);
+      configureShadows(ghat);
+      mergeStaticMeshes(ghat);
       ghat.position.copy(onBank(z + 4, station.side, 10.2));
       ghat.rotation.y = station.side > 0 ? 0 : Math.PI;
-      configureShadows(ghat);
       world.add(ghat);
+      cullables.push({ object: ghat, minZ: z - 4, maxZ: z + 10, maxAhead: 220, maxBehind: 24 });
       ghatLamps.push(GHAT_LAMP_LOCAL.clone().applyAxisAngle(UP, ghat.rotation.y).add(ghat.position));
 
       const sign = landmarks.buildSign(station.id);
+      configureShadows(sign);
+      mergeStaticMeshes(sign);
       sign.position.copy(onBank(z + 9, station.side, 10.4));
       faceRiver(sign, station.side);
-      configureShadows(sign);
       world.add(sign);
+      cullables.push({ object: sign, minZ: z + 6, maxZ: z + 12, maxAhead: 220, maxBehind: 24 });
 
       if (i % 4 === 1) {
         const moored = buildBoat(false, textures);
+        configureShadows(moored.group);
+        mergeStaticMeshes(moored.group);
         moored.group.scale.setScalar(0.8);
         moored.group.position.set(riverX(z + 1) + station.side * 5.6, WATER_LEVEL, z + 1);
         moored.group.rotation.y = 0.25 * station.side;
-        configureShadows(moored.group);
         world.add(moored.group);
+        cullables.push({ object: moored.group, minZ: z - 3, maxZ: z + 5, maxAhead: 220, maxBehind: 24 });
         mooredBoats.push(moored);
       }
       if (i % 3 === 2) await stage();
@@ -246,20 +250,28 @@ export async function createJourneyEngine(
 
     options.onProgress?.({ label: "Planting riverbanks…", progress: 78 });
     await stage();
+    const riverside = buildRiverside(length, options.compact, textures, windTime);
+    const grass = buildGrass(length, options.compact ? 1100 : 2800, keepClear, windTime);
+    const forest = buildForest(length, options.compact ? 340 : 680, keepClear, textures, windTime);
     const vegetation = new Group();
-    vegetation.add(
-      buildRiverside(length, options.compact, textures, windTime),
-      buildGrass(length, options.compact ? 1800 : 5200, keepClear, windTime),
-      buildForest(length, options.compact ? 420 : 900, keepClear, textures, windTime),
-    );
-    // One cell per bank per stretch of river, so each pass only draws nearby foliage.
-    chunkInstances(vegetation, (x, z) => `${Math.floor(z / 44)}:${x > riverX(z) ? 1 : 0}`);
+    vegetation.add(riverside, grass, forest);
+
+    for (const chunk of chunkInstances(riverside, 48)) {
+      cullables.push({ ...chunk, maxAhead: 125, maxBehind: 16 });
+    }
+    for (const chunk of chunkInstances(grass, 48)) {
+      cullables.push({ ...chunk, maxAhead: 85, maxBehind: 14 });
+    }
+    for (const chunk of chunkInstances(forest, 48)) {
+      cullables.push({ ...chunk, maxAhead: 215, maxBehind: 20 });
+    }
     world.add(vegetation);
   }
 
   // ---- boat, camera, lighting & atmosphere ----------------------------------
   let target = 0;
   let current = 0;
+  let paused = false;
   let lookSide = 0;
   let boatSpeed = 0;
   let pointerX = 0;
@@ -296,7 +308,7 @@ export async function createJourneyEngine(
     light.intensity = night * maxIntensity * distFade;
   }
 
-  function sail(stop: number, time: number, settled: boolean) {
+  function sail(stop: number, time: number, dt: number, settled: boolean) {
     const z = stopZ(stop) + 10;
     const x = riverX(z);
     const ahead = riverX(z - 1) - x;
@@ -311,10 +323,12 @@ export async function createJourneyEngine(
     const nearest = Math.round(stop);
     const station = JOURNEY_STATIONS[nearest - 1];
     const closeness = station ? 1 - Math.min(1, Math.abs(stop - nearest) * 2) : 0;
-    lookSide += ((station ? station.side * closeness : 0) - lookSide) * 0.08;
+    const sideAlpha = dt > 0 ? 1 - Math.exp(-dt * 6.5) : 1;
+    const ptrAlpha = dt > 0 ? 1 - Math.exp(-dt * 8) : 1;
+    lookSide += ((station ? station.side * closeness : 0) - lookSide) * sideAlpha;
 
-    smoothPtrX += (pointerX - smoothPtrX) * 0.05;
-    smoothPtrY += (pointerY - smoothPtrY) * 0.05;
+    smoothPtrX += (pointerX - smoothPtrX) * ptrAlpha;
+    smoothPtrY += (pointerY - smoothPtrY) * ptrAlpha;
 
     // Ride just behind and left of the boat, with gentle pointer parallax.
     const cz = z + 9.5;
@@ -327,49 +341,35 @@ export async function createJourneyEngine(
     focus.set(riverX(lz) + lookSide * 8 + smoothPtrX * 0.35, 1.6 - smoothPtrY * 0.15, lz);
     camera.lookAt(focus);
 
+    // Distance-cull Z-bands and landmarks against the active camera Z.
+    for (let i = 0; i < cullables.length; i++) {
+      const item = cullables[i];
+      item.object.visible = item.maxZ >= cz - item.maxAhead && item.minZ <= cz + item.maxBehind;
+    }
+
     sky.update(stop / STOPS, camera.position, time, settled);
     const night = sky.state.night;
     landmarks.updateLighting(night);
     boat.update(time, boatSpeed, night);
-    for (const moored of mooredBoats) moored.update(time, 0, night);
+    for (let i = 0; i < mooredBoats.length; i++) {
+      const moored = mooredBoats[i];
+      if (moored.group.visible) moored.update(time, 0, night);
+    }
     updateRovingLight(rovingGhatLight, ghatLamps, z, night, 14);
     updateRovingLight(rovingLandmarkLight, landmarkLamps, z, night, 16);
+    if (stop > STOPS - 0.65 && night > 0.1) {
+      const flicker = 1 + Math.sin(time * 11) * 0.09 + Math.sin(time * 17.3) * 0.06;
+      rovingLandmarkLight.intensity *= flicker;
+    }
 
     river.update(time, sky.lightDirection, sky.lightColor, sky.horizon, boat.group.position, boatDir, boatSpeed, night);
     atmosphere.update(time, camera.position, night, sky.state.elevation, stop / STOPS, sky.horizon);
-  }
-
-  // Desktop MSAA + bloom + display-space vignette/dither; mobile keeps one direct pass.
-  let composer: EffectComposer | null = null;
-  let composerTarget: WebGLRenderTarget | null = null;
-  let bloom: UnrealBloomPass | null = null;
-  let outputPass: OutputPass | null = null;
-  let gradePass: ShaderPass | null = null;
-
-  if (!options.compact) {
-    const width = canvas.clientWidth || window.innerWidth;
-    const height = canvas.clientHeight || window.innerHeight;
-    composerTarget = new WebGLRenderTarget(width, height, {
-      type: HalfFloatType,
-      samples: renderer.capabilities.isWebGL2 ? 4 : 0,
-    });
-    composer = new EffectComposer(renderer, composerTarget);
-    composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new Vector2(256, 256), 0, 0.5, 1.25);
-    bloom.enabled = false;
-    composer.addPass(bloom);
-    outputPass = new OutputPass();
-    composer.addPass(outputPass);
-    gradePass = new ShaderPass(FinalGradeShader);
-    composer.addPass(gradePass);
   }
 
   function resize() {
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
     renderer.setSize(width, height, false);
-    composer?.setPixelRatio(renderer.getPixelRatio());
-    composer?.setSize(width, height);
     camera.aspect = width / height;
     camera.fov = width < 700 ? 68 : 56;
     camera.updateProjectionMatrix();
@@ -379,74 +379,88 @@ export async function createJourneyEngine(
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
-  sail(0, 0, true);
-  if (composer) composer.render(0);
-  else renderer.render(scene, camera);
+  sail(0, 0, 0, true);
+  for (let i = 0; i < stationAnimations.length; i++) {
+    const entry = stationAnimations[i];
+    if (!entry.object.visible) continue;
+    for (const animate of entry.animations) animate(0);
+  }
+  if (shadows) renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
   options.onProgress?.({ label: "Ready to sail", progress: 100 });
 
-  // ---- loop: full speed while sailing, ~30 fps when moored -------------------
+  // ---- loop: full refresh rate, adaptive resolution, on-demand shadows ----
   let last = performance.now();
-  let idleFor = 0;
-  let skip = false;
-  // Adaptive resolution: if full-rate frames stay under ~45 fps, step the pixel ratio down.
-  let warmup = 3;
+  let shadowIdleFrames = 0;
+  let warmup = 1.2;
   let sampleTime = 0;
   let sampleFrames = 0;
 
   function sampleFrameRate(dt: number) {
+    if (pixelRatio <= minPixelRatio) return;
     if (warmup > 0) {
       warmup -= dt;
       return;
     }
     sampleTime += dt;
     sampleFrames++;
-    if (sampleTime < 2) return;
-    const slow = sampleTime / sampleFrames > 1 / 45;
+    if (sampleTime < 1.5) return;
+    const slow = sampleTime / sampleFrames > 1 / 48;
     sampleTime = 0;
     sampleFrames = 0;
-    if (!slow || pixelRatio <= minPixelRatio) return;
+    if (!slow) return;
     pixelRatio = Math.max(minPixelRatio, pixelRatio - 0.15);
     renderer.setPixelRatio(pixelRatio);
     resize();
   }
 
   renderer.setAnimationLoop((now) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const rawDt = (now - last) / 1000;
     last = now;
-    if (document.hidden) return;
+    if (document.hidden || paused) return;
+    const dt = Math.min(0.1, Math.max(0, rawDt));
 
-    const moving = Math.abs(target - current) > 0.0005;
-    // Pointer parallax moves the camera too, so it keeps the loop at full rate while it eases.
-    const easing = Math.abs(pointerX - smoothPtrX) + Math.abs(pointerY - smoothPtrY) > 0.004;
-    idleFor = moving || easing ? 0 : idleFor + dt;
-    const throttled = idleFor > 1.5;
-    if (throttled) {
-      skip = !skip;
-      if (skip) return;
-    } else {
-      sampleFrameRate(dt);
-    }
+    sampleFrameRate(dt);
 
     const prevCurrent = current;
-    current += (target - current) * (1 - Math.exp(-dt * 3));
+    const diff = target - current;
+    const moving = Math.abs(diff) > 0.0005;
+    if (!moving) {
+      current = target;
+    } else {
+      current += diff * (1 - Math.exp(-dt * 8.5));
+    }
     const instSpeed = Math.abs(current - prevCurrent) / Math.max(dt, 0.001);
     boatSpeed += (Math.min(3.5, instSpeed) - boatSpeed) * (1 - Math.exp(-dt * 6));
 
     const time = now / 1000;
     windTime.value = time;
-    for (const animate of animations) animate(time);
-    sail(current, time, !moving);
-    if (bloom) {
-      bloom.strength = Math.max(0, sky.state.night - 0.22) * 0.65;
-      bloom.enabled = bloom.strength > 0.01;
+    sail(current, time, dt, !moving);
+    for (let i = 0; i < stationAnimations.length; i++) {
+      const entry = stationAnimations[i];
+      if (!entry.object.visible) continue;
+      for (const animate of entry.animations) animate(time);
     }
-    if (composer) composer.render(dt);
-    else renderer.render(scene, camera);
+
+    if (shadows) {
+      if (moving || shadowIdleFrames >= 3) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowIdleFrames = 0;
+      } else {
+        shadowIdleFrames++;
+      }
+    }
+
+    renderer.render(scene, camera);
   });
 
   return {
     setTarget(stop) {
       target = Math.min(STOPS, Math.max(0, stop));
+    },
+    setPaused(nextPaused) {
+      paused = nextPaused;
+      if (!nextPaused) last = performance.now();
     },
     dispose() {
       window.removeEventListener("pointermove", onPointerMove);
@@ -457,11 +471,6 @@ export async function createJourneyEngine(
       sky.dispose();
       textures.dispose();
       worldDisposables(scene);
-      bloom?.dispose();
-      outputPass?.dispose();
-      gradePass?.dispose();
-      composer?.dispose();
-      composerTarget?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

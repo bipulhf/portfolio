@@ -20,9 +20,11 @@ function canUseWebGL() {
  */
 export function JourneyCanvas({
   engineRef,
+  initialPaused,
   initialStop,
 }: Readonly<{
   engineRef: MutableRefObject<JourneyEngine | null>;
+  initialPaused?: MutableRefObject<boolean>;
   initialStop: MutableRefObject<number>;
 }>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -69,10 +71,11 @@ export function JourneyCanvas({
           return;
         }
         engine.setTarget(initialStop.current);
+        if (initialPaused?.current) engine.setPaused(true);
         engineRef.current = engine;
         setLoadState({ label: "Ready to sail", progress: 100 });
         setStatus("ready");
-        fadeTimer = window.setTimeout(() => setLoaderVisible(false), 550);
+        fadeTimer = window.setTimeout(() => setLoaderVisible(false), 300);
       } catch (error) {
         if (!(error instanceof BuildCancelled)) {
           console.warn("3D journey unavailable", error);
@@ -93,7 +96,7 @@ export function JourneyCanvas({
       engineRef.current = null;
       engine?.dispose();
     };
-  }, [engineRef, initialStop]);
+  }, [engineRef, initialPaused, initialStop]);
 
   const ready = status === "ready";
 

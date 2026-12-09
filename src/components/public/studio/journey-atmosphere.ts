@@ -59,8 +59,9 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
   const random = createRandom(8842);
   const group = new Group();
 
-  // 1. Soaring daytime river egrets
+  // 1. Soaring daytime river egrets (layer 1 so water reflections skip them)
   const birdGroup = new Group();
+  birdGroup.layers.set(1);
   const birdMat = new MeshStandardMaterial({
     color: "#f7f8fa",
     roughness: 0.65,
@@ -75,13 +76,17 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
   const rightWingGeo = wingGeo.clone();
   rightWingGeo.scale(-1, 1, 1);
 
-  const birdCount = compact ? 8 : 14;
+  const birdCount = compact ? 6 : 10;
   const birds: Bird[] = [];
   for (let i = 0; i < birdCount; i++) {
     const root = new Group();
+    root.layers.set(1);
     const body = new Mesh(bodyGeo, birdMat);
     const leftWing = new Mesh(wingGeo, birdMat);
     const rightWing = new Mesh(rightWingGeo, birdMat);
+    body.layers.set(1);
+    leftWing.layers.set(1);
+    rightWing.layers.set(1);
     root.add(body, leftWing, rightWing);
     birdGroup.add(root);
     birds.push({
@@ -99,8 +104,8 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
   }
   group.add(birdGroup);
 
-  // 2. Golden fireflies & sunlit dust motes (GPU wrapped around camera)
-  const moteCount = compact ? 90 : 200;
+  // 2. Golden fireflies & sunlit dust motes (GPU wrapped around camera, layer 1)
+  const moteCount = compact ? 70 : 140;
   const motePos = new Float32Array(moteCount * 3);
   const motePhase = new Float32Array(moteCount);
   const moteSize = new Float32Array(moteCount);
@@ -169,10 +174,13 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
   });
   const motes = new Points(moteGeo, moteMat);
   motes.frustumCulled = false;
+  motes.layers.set(1);
   group.add(motes);
 
   // 3. Low drifting dawn & twilight river mist (layer 1 so mirror reflections stay crisp)
-  const mistCount = compact ? 12 : 24;
+  const mistCount = compact ? 8 : 14;
+  const mistGroup = new Group();
+  mistGroup.layers.set(1);
   const mistMat = new SpriteMaterial({
     map: textures.softGlow,
     color: "#e6dcd2",
@@ -184,7 +192,7 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
   for (let i = 0; i < mistCount; i++) {
     const sprite = new Sprite(mistMat);
     sprite.layers.set(1);
-    group.add(sprite);
+    mistGroup.add(sprite);
     mistWisps.push({
       sprite,
       zOffset: -random() * 52,
@@ -195,6 +203,7 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
       baseScale: 9 + random() * 9,
     });
   }
+  group.add(mistGroup);
 
   return {
     group,
@@ -203,14 +212,13 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
       birdGroup.visible = night < 0.65;
       if (birdGroup.visible) {
         const fade = 1 - MathUtils.smoothstep(night, 0.35, 0.65);
-        birdMat.opacity = fade;
-        birdMat.transparent = fade < 0.99;
         for (const b of birds) {
           const angle = time * b.speed + b.phase;
           const x = riverX(cameraPos.z + b.zOffset) + b.baseX + Math.cos(angle) * b.radiusX;
           const z = cameraPos.z + b.zOffset + Math.sin(angle * 2) * b.radiusZ * 0.5;
           const y = b.baseY + Math.sin(angle * 1.5) * 1.1;
           b.root.position.set(x, y, z);
+          b.root.scale.setScalar(fade);
           const dx = -Math.sin(angle) * b.radiusX * b.speed;
           const dz = Math.cos(angle * 2) * b.radiusZ * b.speed;
           b.root.rotation.y = Math.atan2(dx, dz);
@@ -235,19 +243,19 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
       const dawnMist = 1 - MathUtils.smoothstep(progress, 0.06, 0.25);
       const twilightMist = MathUtils.smoothstep(night, 0.2, 0.45) * (1 - MathUtils.smoothstep(night, 0.68, 0.85));
       const mistOpacity = Math.max(dawnMist, twilightMist) * 0.08;
-      mistMat.opacity = mistOpacity;
-      mistMat.color.copy(horizonColor);
-
       const showMist = mistOpacity > 0.01;
-      for (const w of mistWisps) {
-        w.sprite.visible = showMist;
-        if (!showMist) continue;
-        const span = 52;
-        const relZ = w.zOffset - (cameraPos.z - 42);
-        const z = cameraPos.z - 42 + (relZ - span * Math.floor(relZ / span));
-        const x = riverX(z) + w.xOffset + Math.sin(time * w.driftSpeed + w.phase) * 2.2;
-        w.sprite.position.set(x, w.y, z);
-        w.sprite.scale.set(w.baseScale * 1.4, w.baseScale * 0.42, 1);
+      mistGroup.visible = showMist;
+      if (showMist) {
+        mistMat.opacity = mistOpacity;
+        mistMat.color.copy(horizonColor);
+        for (const w of mistWisps) {
+          const span = 52;
+          const relZ = w.zOffset - (cameraPos.z - 42);
+          const z = cameraPos.z - 42 + (relZ - span * Math.floor(relZ / span));
+          const x = riverX(z) + w.xOffset + Math.sin(time * w.driftSpeed + w.phase) * 2.2;
+          w.sprite.position.set(x, w.y, z);
+          w.sprite.scale.set(w.baseScale * 1.4, w.baseScale * 0.42, 1);
+        }
       }
     },
     dispose() {

@@ -45,8 +45,8 @@ type SkyKey = Readonly<{
 
 const SKY_KEYS: readonly SkyKey[] = [
   { at: 0, elevation: 7, turbidity: 4.5, rayleigh: 2.1, fog: "#b8a89a", fogDensity: 0.0046, groundColor: "#4b4336", light: "#ffd0a4", sun: 1.45, ambient: 0.5, exposure: 0.42, clouds: 0.36, night: 0 },
-  { at: 0.22, elevation: 26, turbidity: 2.6, rayleigh: 1.3, fog: "#a8c4d6", fogDensity: 0.0032, groundColor: "#425330", light: "#fff0db", sun: 1.85, ambient: 0.56, exposure: 0.4, clouds: 0.42, night: 0 },
-  { at: 0.55, elevation: 50, turbidity: 2.0, rayleigh: 1.05, fog: "#a9c5d8", fogDensity: 0.0026, groundColor: "#485b32", light: "#f8f6f0", sun: 2.0, ambient: 0.6, exposure: 0.38, clouds: 0.38, night: 0 },
+  { at: 0.22, elevation: 26, turbidity: 2.6, rayleigh: 1.3, fog: "#a8c4d6", fogDensity: 0.0036, groundColor: "#425330", light: "#fff0db", sun: 1.85, ambient: 0.56, exposure: 0.4, clouds: 0.42, night: 0 },
+  { at: 0.55, elevation: 50, turbidity: 2.0, rayleigh: 1.05, fog: "#a9c5d8", fogDensity: 0.0034, groundColor: "#485b32", light: "#f8f6f0", sun: 2.0, ambient: 0.6, exposure: 0.38, clouds: 0.38, night: 0 },
   { at: 0.76, elevation: 15, turbidity: 3.8, rayleigh: 1.8, fog: "#c0aa92", fogDensity: 0.004, groundColor: "#4d4732", light: "#ffd09b", sun: 1.7, ambient: 0.52, exposure: 0.41, clouds: 0.45, night: 0 },
   { at: 0.88, elevation: 2.5, turbidity: 6.5, rayleigh: 2.9, fog: "#7e5e68", fogDensity: 0.0052, groundColor: "#352a30", light: "#ff9b64", sun: 1.15, ambient: 0.42, exposure: 0.52, clouds: 0.4, night: 0.3 },
   { at: 1, elevation: -2.5, turbidity: 3.0, rayleigh: 3.2, fog: "#192644", fogDensity: 0.0052, groundColor: "#141d33", light: "#b2c3ff", sun: 0.88, ambient: 0.5, exposure: 1.04, clouds: 0.14, night: 1 },
@@ -79,8 +79,10 @@ export function buildSky(
   options: Readonly<{ compact: boolean; shadows: boolean }>,
 ): SkyRig {
   const sky = new Sky();
-  sky.scale.setScalar(460);
+  sky.scale.setScalar(420);
   sky.frustumCulled = false;
+  // Render the sky dome after opaque world geometry so Early-Z skips occluded sky & cloud fragments.
+  sky.renderOrder = 100;
   const uniforms = sky.material.uniforms;
   uniforms.mieCoefficient.value = 0.0022;
   uniforms.mieDirectionalG.value = 0.72;
@@ -90,7 +92,7 @@ export function buildSky(
   uniforms.cloudElevation.value = 0.55;
 
   // Multi-temperature twinkling star dome
-  const starCount = options.compact ? 650 : 1050;
+  const starCount = options.compact ? 450 : 750;
   const starPositions = new Float32Array(starCount * 3);
   const starSizes = new Float32Array(starCount);
   const starColors = new Float32Array(starCount * 3);
@@ -103,7 +105,7 @@ export function buildSky(
     const theta = random() * Math.PI * 2;
     const phi = Math.acos(0.08 + random() * 0.92);
     starPositions.set(
-      [Math.sin(phi) * Math.cos(theta) * 200, Math.cos(phi) * 200, Math.sin(phi) * Math.sin(theta) * 200],
+      [Math.sin(phi) * Math.cos(theta) * 210, Math.cos(phi) * 210, Math.sin(phi) * Math.sin(theta) * 210],
       i * 3,
     );
     starSizes[i] = (1.6 + Math.pow(random(), 2.2) * 3.0) * pr;
@@ -176,7 +178,7 @@ export function buildSky(
   // Moonlit indigo night sky gradient dome
   const nightUniforms = { opacity: { value: 0 } };
   const nightDome = new Mesh(
-    new SphereGeometry(210, 24, 12),
+    new SphereGeometry(220, 20, 10),
     new ShaderMaterial({
       uniforms: nightUniforms,
       side: BackSide,
@@ -196,15 +198,15 @@ export function buildSky(
   const sunLight = new DirectionalLight("#ffffff", 2.5);
   if (options.shadows) {
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.radius = 2.5;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.radius = 1.5;
     const box = sunLight.shadow.camera;
-    box.left = -36;
-    box.right = 36;
-    box.top = 36;
-    box.bottom = -36;
-    box.near = 10;
-    box.far = 220;
+    box.left = -30;
+    box.right = 30;
+    box.top = 30;
+    box.bottom = -30;
+    box.near = 20;
+    box.far = 190;
     sunLight.shadow.bias = -0.0003;
     sunLight.shadow.normalBias = 0.035;
   }
@@ -221,7 +223,7 @@ export function buildSky(
   envScene.add(envSky);
   let envTarget: ReturnType<PMREMGenerator["fromScene"]> | null = null;
   let envAt = -1;
-  const envStep = options.compact ? 0.08 : 0.04;
+  const envStep = 0.16;
 
   function refreshEnvironment(progress: number) {
     const bucket = Math.round(progress / envStep);
@@ -234,7 +236,7 @@ export function buildSky(
     }
     envSky.material.uniforms.cloudCoverage.value = 0;
     envSky.material.uniforms.showSunDisc.value = 0;
-    const next = pmrem.fromScene(envScene, 0.04, 0.1, 200, { size: options.compact ? 64 : 128 });
+    const next = pmrem.fromScene(envScene, 0.04, 0.1, 200, { size: 64 });
     envTarget?.dispose();
     envTarget = next;
     scene.environment = next.texture as Texture;
@@ -312,6 +314,7 @@ export function buildSky(
 
       sky.position.copy(camera);
       nightDome.position.copy(camera);
+      nightDome.visible = night > 0.15;
       nightUniforms.opacity.value = MathUtils.smoothstep(night, 0.15, 0.85) * 0.92;
 
       stars.position.copy(camera);
@@ -320,7 +323,7 @@ export function buildSky(
       stars.visible = night > 0.02;
 
       const moonAlpha = MathUtils.smoothstep(night, 0.28, 0.82);
-      moon.position.copy(camera).addScaledVector(moonDirection, 190);
+      moon.position.copy(camera).addScaledVector(moonDirection, 200);
       moon.lookAt(camera);
       moonMat.opacity = moonAlpha;
       moon.visible = night > 0.28;
