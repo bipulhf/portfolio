@@ -1,28 +1,31 @@
 import {
+  AdditiveBlending,
+  BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
   DirectionalLight,
-  Fog,
+  FogExp2,
   HemisphereLight,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
   PMREMGenerator,
   Points,
-  PointsMaterial,
   Scene,
   ShaderMaterial,
-  BackSide,
   SphereGeometry,
-  Vector3,
+  Sprite,
+  SpriteMaterial,
   type Texture,
+  Vector3,
   type WebGLRenderer,
 } from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
-import { createRandom } from "./journey-world";
+import type { TextureBank } from "./journey-textures";
+import { createRandom, riverX } from "./journey-world";
 
-// The journey runs from dawn (2022) through a bright day to night (today).
+// The journey runs from dawn (2022) through a bright day to moonlit night (today).
 type SkyKey = Readonly<{
   at: number;
   /** Sun elevation above the horizon, in degrees. */
@@ -30,6 +33,8 @@ type SkyKey = Readonly<{
   turbidity: number;
   rayleigh: number;
   fog: string;
+  fogDensity: number;
+  groundColor: string;
   light: string;
   sun: number;
   ambient: number;
@@ -39,26 +44,26 @@ type SkyKey = Readonly<{
 }>;
 
 const SKY_KEYS: readonly SkyKey[] = [
-  { at: 0, elevation: 2.5, turbidity: 7, rayleigh: 2.6, fog: "#d9b9a0", light: "#ffc79a", sun: 1.6, ambient: 0.5, exposure: 0.52, clouds: 0.35, night: 0 },
-  { at: 0.22, elevation: 22, turbidity: 3.2, rayleigh: 1.4, fog: "#c3d4df", light: "#fff1df", sun: 2.6, ambient: 0.7, exposure: 0.5, clouds: 0.42, night: 0 },
-  { at: 0.55, elevation: 52, turbidity: 2.4, rayleigh: 1.1, fog: "#c9d8e2", light: "#ffffff", sun: 3, ambient: 0.8, exposure: 0.46, clouds: 0.38, night: 0 },
-  { at: 0.76, elevation: 12, turbidity: 5, rayleigh: 2, fog: "#d8bc9c", light: "#ffd2a0", sun: 2.3, ambient: 0.62, exposure: 0.5, clouds: 0.45, night: 0 },
-  { at: 0.88, elevation: 0.6, turbidity: 9, rayleigh: 3.4, fog: "#8e6a72", light: "#ff9a62", sun: 1.3, ambient: 0.42, exposure: 0.6, clouds: 0.4, night: 0.3 },
-  { at: 1, elevation: -2.2, turbidity: 3, rayleigh: 3.2, fog: "#1b2a4a", light: "#a9bbff", sun: 0.8, ambient: 0.5, exposure: 1.1, clouds: 0.12, night: 1 },
+  { at: 0, elevation: 3.2, turbidity: 6.5, rayleigh: 2.8, fog: "#dfc1a6", fogDensity: 0.0082, groundColor: "#544838", light: "#ffc99c", sun: 1.8, ambient: 0.55, exposure: 0.52, clouds: 0.36, night: 0 },
+  { at: 0.22, elevation: 24, turbidity: 3.0, rayleigh: 1.35, fog: "#c5d6e1", fogDensity: 0.0046, groundColor: "#465832", light: "#fff3e2", sun: 2.75, ambient: 0.72, exposure: 0.5, clouds: 0.42, night: 0 },
+  { at: 0.55, elevation: 54, turbidity: 2.2, rayleigh: 1.05, fog: "#cadbe4", fogDensity: 0.0036, groundColor: "#4d6134", light: "#ffffff", sun: 3.1, ambient: 0.82, exposure: 0.46, clouds: 0.38, night: 0 },
+  { at: 0.76, elevation: 13, turbidity: 4.8, rayleigh: 2.0, fog: "#d9be9f", fogDensity: 0.0054, groundColor: "#524c34", light: "#ffd3a1", sun: 2.4, ambient: 0.64, exposure: 0.5, clouds: 0.46, night: 0 },
+  { at: 0.88, elevation: 0.8, turbidity: 8.6, rayleigh: 3.5, fog: "#916b73", fogDensity: 0.0072, groundColor: "#382c32", light: "#ff9b64", sun: 1.4, ambient: 0.45, exposure: 0.6, clouds: 0.42, night: 0.3 },
+  { at: 1, elevation: -2.5, turbidity: 3.0, rayleigh: 3.2, fog: "#192644", fogDensity: 0.0056, groundColor: "#141d33", light: "#b2c3ff", sun: 0.88, ambient: 0.52, exposure: 1.08, clouds: 0.14, night: 1 },
 ];
 
 const SUN_AZIMUTH = Math.PI - 0.45;
 
 export type SkyRig = Readonly<{
   update: (progress: number, camera: Vector3, time: number) => void;
-  /** Light direction (sun, or moon at night), for the water's highlights. */
+  /** Visual light direction (sun or moon), for water specular highlights. */
   lightDirection: Vector3;
   lightColor: Color;
-  /** 0 by day, 1 at full night; read after update(). */
-  state: { night: number };
+  /** 0 by day, 1 at full night, plus current sun elevation; read after update(). */
+  state: { night: number; elevation: number };
   /** Tint for the water: the fog colour near the horizon. */
   horizon: Color;
-  /** Where the shadow-casting light should centre its shadow box. */
+  /** Where the shadow-casting light centers its shadow box. */
   sunLight: DirectionalLight;
   dispose: () => void;
 }>;
@@ -66,22 +71,30 @@ export type SkyRig = Readonly<{
 export function buildSky(
   scene: Scene,
   renderer: WebGLRenderer,
+  textures: TextureBank,
   options: Readonly<{ compact: boolean; shadows: boolean }>,
 ): SkyRig {
   const sky = new Sky();
-  sky.scale.setScalar(450);
+  sky.scale.setScalar(460);
   sky.frustumCulled = false;
   const uniforms = sky.material.uniforms;
   uniforms.mieCoefficient.value = 0.004;
   uniforms.mieDirectionalG.value = 0.82;
   uniforms.cloudScale.value = 0.00018;
   uniforms.cloudSpeed.value = 0.00012;
-  uniforms.cloudDensity.value = 0.45;
+  uniforms.cloudDensity.value = 0.46;
+  uniforms.cloudElevation.value = 0.55;
 
-  // Stars and the moon fade in for the last stretch.
-  const starCount = 900;
+  // Multi-temperature twinkling star dome
+  const starCount = options.compact ? 650 : 1050;
   const starPositions = new Float32Array(starCount * 3);
+  const starSizes = new Float32Array(starCount);
+  const starColors = new Float32Array(starCount * 3);
+  const starPhases = new Float32Array(starCount);
+  const starTemps = [new Color("#ffe4be"), new Color("#ffffff"), new Color("#bfd7ff")];
   const random = createRandom(77);
+  const pr = renderer.getPixelRatio();
+
   for (let i = 0; i < starCount; i++) {
     const theta = random() * Math.PI * 2;
     const phi = Math.acos(0.08 + random() * 0.92);
@@ -89,15 +102,74 @@ export function buildSky(
       [Math.sin(phi) * Math.cos(theta) * 200, Math.cos(phi) * 200, Math.sin(phi) * Math.sin(theta) * 200],
       i * 3,
     );
+    starSizes[i] = (1.6 + Math.pow(random(), 2.2) * 3.0) * pr;
+    const col = starTemps[Math.floor(random() * starTemps.length)];
+    col.toArray(starColors, i * 3);
+    starPhases[i] = random();
   }
+
   const starGeometry = new BufferGeometry();
   starGeometry.setAttribute("position", new BufferAttribute(starPositions, 3));
-  const starMaterial = new PointsMaterial({ color: "#ffffff", size: 1.5, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false });
-  const stars = new Points(starGeometry, starMaterial);
-  const moon = new Mesh(new SphereGeometry(3.2, 20, 14), new MeshBasicMaterial({ color: "#e9eeff", fog: false, transparent: true }));
+  starGeometry.setAttribute("aSize", new BufferAttribute(starSizes, 1));
+  starGeometry.setAttribute("aColor", new BufferAttribute(starColors, 3));
+  starGeometry.setAttribute("aPhase", new BufferAttribute(starPhases, 1));
 
-  // The physical sky goes black once the sun is down; a blue gradient over
-  // it gives the night a real moonlit colour.
+  const starUniforms = { uTime: { value: 0 }, uOpacity: { value: 0 } };
+  const starMaterial = new ShaderMaterial({
+    uniforms: starUniforms,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      attribute float aSize;
+      attribute vec3 aColor;
+      attribute float aPhase;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      uniform float uTime;
+      void main() {
+        vColor = aColor;
+        vTwinkle = 0.68 + 0.32 * sin(uTime * (1.2 + mod(aPhase, 1.8)) + aPhase * 6.2831);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      uniform float uOpacity;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float alpha = smoothstep(0.5, 0.08, d) * vTwinkle * uOpacity;
+        gl_FragColor = vec4(vColor, alpha);
+      }
+    `,
+  });
+  const stars = new Points(starGeometry, starMaterial);
+
+  // Cratered lunar disc + atmospheric radial glow halo
+  const moonMat = new MeshBasicMaterial({
+    map: textures.moon,
+    color: "#eef2ff",
+    fog: false,
+    transparent: true,
+  });
+  const moon = new Mesh(new SphereGeometry(3.4, 24, 16), moonMat);
+  const moonHaloMat = new SpriteMaterial({
+    map: textures.softGlow,
+    color: "#b8ccff",
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const moonHalo = new Sprite(moonHaloMat);
+  moonHalo.scale.setScalar(26);
+
+  // Moonlit indigo night sky gradient dome
   const nightUniforms = { opacity: { value: 0 } };
   const nightDome = new Mesh(
     new SphereGeometry(210, 24, 12),
@@ -110,7 +182,7 @@ export function buildSky(
       vertexShader:
         "varying float vHeight; void main() { vHeight = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader:
-        "uniform float opacity; varying float vHeight; void main() { float t = smoothstep(-0.02, 0.6, vHeight); vec3 c = mix(vec3(0.11, 0.17, 0.32), vec3(0.015, 0.03, 0.08), t); gl_FragColor = vec4(c, opacity); }",
+        "uniform float opacity; varying float vHeight; void main() { float t = smoothstep(-0.02, 0.6, vHeight); vec3 c = mix(vec3(0.10, 0.16, 0.30), vec3(0.014, 0.028, 0.075), t); gl_FragColor = vec4(c, opacity); }",
     }),
   );
   nightDome.renderOrder = -1;
@@ -121,21 +193,23 @@ export function buildSky(
   if (options.shadows) {
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.radius = 2.5;
     const box = sunLight.shadow.camera;
-    box.left = -42;
-    box.right = 42;
-    box.top = 42;
-    box.bottom = -42;
-    box.near = 1;
-    box.far = 260;
-    sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.normalBias = 0.04;
+    box.left = -36;
+    box.right = 36;
+    box.top = 36;
+    box.bottom = -36;
+    box.near = 10;
+    box.far = 220;
+    sunLight.shadow.bias = -0.0003;
+    sunLight.shadow.normalBias = 0.035;
   }
-  scene.fog = new Fog("#ffffff", 45, 230);
-  scene.add(sky, nightDome, stars, moon, hemi, sunLight, sunLight.target);
 
-  // Image-based lighting from the same sky, so materials pick up its colour.
-  // Rebuilt only when the sky has moved on noticeably.
+  const fog = new FogExp2("#d9b9a0", 0.006);
+  scene.fog = fog;
+  scene.add(sky, nightDome, stars, moon, moonHalo, hemi, sunLight, sunLight.target);
+
+  // Image-based lighting from the physical sky
   const pmrem = new PMREMGenerator(renderer);
   const envScene = new Scene();
   const envSky = new Sky();
@@ -164,6 +238,7 @@ export function buildSky(
 
   const sunDirection = new Vector3();
   const lightDirection = new Vector3();
+  const shadowLightDir = new Vector3();
   const lightColor = new Color();
   const horizon = new Color();
   const a = new Color();
@@ -177,11 +252,12 @@ export function buildSky(
     const span = upper.at - lower.at || 1;
     const t = MathUtils.clamp((progress - lower.at) / span, 0, 1);
     const mix = (select: (key: SkyKey) => number) => MathUtils.lerp(select(lower), select(upper), t);
-    const color = (select: (key: SkyKey) => string, out: Color) => out.copy(a.set(select(lower))).lerp(b.set(select(upper)), t);
+    const color = (select: (key: SkyKey) => string, out: Color) =>
+      out.copy(a.set(select(lower))).lerp(b.set(select(upper)), t);
     return { mix, color };
   }
 
-  const state = { night: 0 };
+  const state = { night: 0, elevation: 3.2 };
   return {
     state,
     lightDirection,
@@ -194,6 +270,7 @@ export function buildSky(
       const elevation = mix((k) => k.elevation);
       const night = mix((k) => k.night);
       state.night = night;
+      state.elevation = elevation;
 
       sunDirection.setFromSphericalCoords(1, MathUtils.degToRad(90 - elevation), SUN_AZIMUTH);
       uniforms.sunPosition.value.copy(sunDirection);
@@ -204,32 +281,49 @@ export function buildSky(
       uniforms.time.value = time;
       renderer.toneMappingExposure = mix((k) => k.exposure);
 
-      const fog = scene.fog as Fog;
       color((k) => k.fog, fog.color);
+      fog.density = mix((k) => k.fogDensity);
       horizon.copy(fog.color);
       color((k) => k.light, lightColor);
 
-      // The sun lights the day; once it sets the moon takes over.
+      // Visual light direction for water highlights vs clamped minimum angle for shadow stability
       lightDirection.copy(night > 0.6 ? moonDirection : sunDirection);
       if (lightDirection.y < 0.05) lightDirection.y = 0.05;
       lightDirection.normalize();
+
+      shadowLightDir.copy(lightDirection);
+      if (shadowLightDir.y < 0.22) shadowLightDir.y = 0.22;
+      shadowLightDir.normalize();
+
       sunLight.color.copy(lightColor);
       sunLight.intensity = mix((k) => k.sun);
-      sunLight.target.position.set(camera.x, 0, camera.z - 18);
-      sunLight.position.copy(sunLight.target.position).addScaledVector(lightDirection, 120);
+      const targetZ = camera.z - 16;
+      sunLight.target.position.set(riverX(targetZ), 0, targetZ);
+      sunLight.position.copy(sunLight.target.position).addScaledVector(shadowLightDir, 110);
+
       hemi.intensity = mix((k) => k.ambient);
       hemi.color.copy(lightColor).lerp(fog.color, 0.5);
-      scene.environmentIntensity = 0.2 + (1 - night) * 0.25;
+      color((k) => k.groundColor, hemi.groundColor);
+      scene.environmentIntensity = 0.22 + (1 - night) * 0.28;
 
       sky.position.copy(camera);
       nightDome.position.copy(camera);
       nightUniforms.opacity.value = MathUtils.smoothstep(night, 0.15, 0.85) * 0.92;
+
       stars.position.copy(camera);
-      starMaterial.opacity = night;
+      starUniforms.uTime.value = time;
+      starUniforms.uOpacity.value = night;
       stars.visible = night > 0.02;
+
+      const moonAlpha = MathUtils.smoothstep(night, 0.28, 0.82);
       moon.position.copy(camera).addScaledVector(moonDirection, 190);
-      moon.material.opacity = MathUtils.smoothstep(night, 0.3, 0.8);
-      moon.visible = night > 0.3;
+      moon.lookAt(camera);
+      moonMat.opacity = moonAlpha;
+      moon.visible = night > 0.28;
+
+      moonHalo.position.copy(moon.position);
+      moonHaloMat.opacity = moonAlpha * 0.42;
+      moonHalo.visible = night > 0.28;
 
       refreshEnvironment(p);
     },
@@ -238,6 +332,7 @@ export function buildSky(
       pmrem.dispose();
       envSky.geometry.dispose();
       envSky.material.dispose();
+      moonHaloMat.dispose();
     },
   };
 }
