@@ -39,6 +39,11 @@ import {
 } from "./journey-world";
 import { createStage } from "./schedule";
 
+export type JourneyProgress = Readonly<{
+  label: string;
+  progress: number;
+}>;
+
 export type JourneyEngine = Readonly<{
   /** Where the boat should sail to: 0 is the starting arch, N the last station. */
   setTarget: (stop: number) => void;
@@ -66,10 +71,9 @@ const FinalGradeShader = {
       vec4 col = texture2D(tDiffuse, vUv);
       vec2 centered = vUv - 0.5;
       float vig = 1.0 - dot(centered, centered) * 0.28;
-      col.rgb *= clamp(vig, 0.84, 1.0);
       float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-      col.rgb += dither;
-      gl_FragColor = col;
+      vec3 rgb = max(col.rgb, vec3(0.0)) * clamp(vig, 0.84, 1.0) + dither;
+      gl_FragColor = vec4(rgb, 1.0);
     }
   `,
 };
@@ -103,7 +107,11 @@ function faceRiver(object: Group, side: number) {
 
 export async function createJourneyEngine(
   canvas: HTMLCanvasElement,
-  options: Readonly<{ compact: boolean; signal: AbortSignal }>,
+  options: Readonly<{
+    compact: boolean;
+    signal: AbortSignal;
+    onProgress?: (update: JourneyProgress) => void;
+  }>,
 ): Promise<JourneyEngine> {
   const stage = createStage(options.signal);
   const renderer = new WebGLRenderer({
@@ -131,6 +139,7 @@ export async function createJourneyEngine(
   const windTime = { value: 0 };
 
   try {
+    options.onProgress?.({ label: "Crafting river & textures…", progress: 25 });
     await stage();
   } catch (error) {
     renderer.dispose();
@@ -162,6 +171,7 @@ export async function createJourneyEngine(
   const keepClear: Vector3[] = [];
 
   try {
+    options.onProgress?.({ label: "Building boat & landmarks…", progress: 50 });
     await buildBanks();
   } catch (error) {
     atmosphere.dispose();
@@ -229,6 +239,7 @@ export async function createJourneyEngine(
       if (i % 3 === 2) await stage();
     }
 
+    options.onProgress?.({ label: "Planting riverbanks…", progress: 78 });
     await stage();
     world.add(buildRiverside(length, options.compact, textures, windTime));
     world.add(buildGrass(length, options.compact ? 1800 : 5200, keepClear, windTime));
@@ -333,7 +344,8 @@ export async function createJourneyEngine(
     });
     composer = new EffectComposer(renderer, composerTarget);
     composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new Vector2(256, 256), 0.1, 0.55, 1.05);
+    bloom = new UnrealBloomPass(new Vector2(256, 256), 0, 0.5, 1.25);
+    bloom.enabled = false;
     composer.addPass(bloom);
     outputPass = new OutputPass();
     composer.addPass(outputPass);
@@ -352,10 +364,14 @@ export async function createJourneyEngine(
     camera.updateProjectionMatrix();
   }
 
+  options.onProgress?.({ label: "Starting river voyage…", progress: 95 });
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
   sail(0, 0);
+  if (composer) composer.render(0);
+  else renderer.render(scene, camera);
+  options.onProgress?.({ label: "Ready to sail", progress: 100 });
 
   // ---- loop: full speed while sailing, ~30 fps when moored -------------------
   let last = performance.now();
@@ -384,7 +400,8 @@ export async function createJourneyEngine(
     for (const animate of animations) animate(time);
     sail(current, time);
     if (bloom) {
-      bloom.strength = 0.1 + Math.max(0, sky.state.night - 0.15) * 0.53;
+      bloom.strength = Math.max(0, sky.state.night - 0.22) * 0.65;
+      bloom.enabled = bloom.strength > 0.01;
     }
     if (composer) composer.render(dt);
     else renderer.render(scene, camera);

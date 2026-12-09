@@ -173,8 +173,8 @@ uniform float uNight;`,
       /void sunLight\([\s\S]*?\}\s*\n/,
       `void sunLight( const vec3 surfaceNormal, const vec3 eyeDirection, float shiny, float spec, float diffuse, inout vec3 diffuseColor, inout vec3 specularColor ) {
 					vec3 reflection = normalize( reflect( -sunDirection, surfaceNormal ) );
-					float direction = max( 0.0, dot( eyeDirection, reflection ) );
-					specularColor += ( pow( direction, shiny * 1.8 ) * 1.35 + pow( direction, shiny * 0.25 ) * 0.28 ) * sunColor * spec;
+					float direction = max( 0.0001, dot( eyeDirection, reflection ) );
+					specularColor += ( pow( direction, shiny * 1.8 ) * 0.85 + pow( direction, shiny * 0.25 ) * 0.16 ) * sunColor * spec;
 					diffuseColor += max( dot( sunDirection, surfaceNormal ), 0.0 ) * sunColor * diffuse;
 				}
 `,
@@ -201,8 +201,10 @@ uniform float uNight;`,
 					float armCrest = exp( -armDist * armDist * 3.8 ) * inWakeZ * wakeStrength;
 					float signAcross = across >= 0.0 ? 1.0 : -1.0;
 					surfaceNormal.xz += right * ( signAcross * armWave * 0.36 );
-					float sternTurbulence = exp( -pow( along - 3.35, 2.0 ) * 0.9 ) * exp( -across * across * 1.6 ) * wakeStrength;
-					float bowFoam = exp( -pow( along + 3.15, 2.0 ) * 3.2 ) * exp( -across * across * 3.5 ) * wakeStrength * 0.8;
+					float ds = along - 3.35;
+					float db = along + 3.15;
+					float sternTurbulence = exp( -( ds * ds ) * 0.9 ) * exp( -across * across * 1.6 ) * wakeStrength;
+					float bowFoam = exp( -( db * db ) * 3.2 ) * exp( -across * across * 3.5 ) * wakeStrength * 0.8;
 					float wakeFoam = clamp( armCrest * 0.55 + sternTurbulence * 0.65 + bowFoam, 0.0, 1.0 ) * ( 0.65 + 0.35 * clamp( noise.x + noise.y, 0.0, 1.0 ) );
 					surfaceNormal = normalize( surfaceNormal );`,
     )

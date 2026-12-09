@@ -522,7 +522,7 @@ export function createTextureBank(compact: boolean): TextureBank {
     const micro = tileableNoise(size, 1019, [[24, 0.6], [64, 0.4]]);
     const height = new Float32Array(size * size);
     for (let i = 0; i < height.length; i++) {
-      const ridge = Math.pow(furrow[i], 1.35);
+      const ridge = Math.pow(Math.max(0, furrow[i]), 1.35);
       height[i] = ridge * 0.78 + micro[i] * 0.22;
     }
     const map = track(

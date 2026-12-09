@@ -157,8 +157,16 @@ export default function JourneyHome({
 
       <section className="journey-hero" id="about" ref={heroRef}>
         <div className="journey-hero__inner">
-          <p className="journey-eyebrow">Full-stack &amp; AI engineer · Dhaka, Bangladesh</p>
-          <h1>Md. Shahiduzzaman Bipul</h1>
+          <p className="journey-eyebrow journey-hero__badge">
+            <span aria-hidden="true" className="journey-hero__dot" />
+            Full-stack &amp; AI engineer · Dhaka, Bangladesh
+          </p>
+          <h1>
+            <span className="journey-hero__prefix">Md. Shahiduzzaman</span>
+            <span className="journey-hero__name">
+              Bipul<span aria-hidden="true" className="journey-hero__accent">.</span>
+            </span>
+          </h1>
           <p className="journey-hero__lead">
             I build AI-powered web and mobile products and ship them to production. This is the journey
             so far: a campus in Sylhet, a run of hackathons, and three teams across Bangladesh and
@@ -166,13 +174,16 @@ export default function JourneyHome({
           </p>
           <ul aria-label="At a glance" className="journey-stats">
             <li>
-              <strong>2.5+ years</strong> shipping production software
+              <strong>2.5+ yrs</strong>
+              <span>shipping production software</span>
             </li>
             <li>
-              <strong>2 national</strong> hackathon wins
+              <strong>2 national</strong>
+              <span>hackathon wins</span>
             </li>
             <li>
-              <strong>3 roles</strong> running in parallel
+              <strong>3 roles</strong>
+              <span>running in parallel</span>
             </li>
           </ul>
           <div className="journey-actions">
@@ -188,6 +199,7 @@ export default function JourneyHome({
           </div>
         </div>
         <p aria-hidden="true" className="journey-hint">
+          <span className="journey-hint__line" />
           Scroll to set sail
         </p>
       </section>

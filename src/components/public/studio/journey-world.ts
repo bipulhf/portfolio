@@ -673,7 +673,7 @@ function buildPalmCrown() {
     for (let v = 0; v < pos.count; v++) {
       const px = pos.getX(v);
       const py = pos.getY(v);
-      const t = py / len;
+      const t = Math.max(0, Math.min(1, py / len));
       // Arched graceful droop + V-fold along midrib
       const droopZ = -Math.pow(t, 1.65) * 0.85 + Math.sin(t * Math.PI) * 0.18;
       const vFold = Math.abs(px) * 0.14;

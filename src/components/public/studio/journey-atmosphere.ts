@@ -145,7 +145,8 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
           position.y + cos(uTime * 1.15 + aPhase * 1.7) * 0.45,
           wrappedZ
         );
-        vPulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 2.4 + aPhase * 3.1), 2.0);
+        float pSin = 0.5 + 0.5 * sin(uTime * 2.4 + aPhase * 3.1);
+        vPulse = 0.35 + 0.65 * pSin * pSin;
         vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = aSize * (220.0 / max(1.0, -mvPosition.z));
         gl_Position = projectionMatrix * mvPosition;
@@ -233,7 +234,7 @@ export function buildAtmosphere(textures: TextureBank, compact: boolean): Atmosp
       // Low river mist at dawn and twilight
       const dawnMist = 1 - MathUtils.smoothstep(progress, 0.06, 0.25);
       const twilightMist = MathUtils.smoothstep(night, 0.2, 0.45) * (1 - MathUtils.smoothstep(night, 0.68, 0.85));
-      const mistOpacity = Math.max(dawnMist, twilightMist) * 0.2;
+      const mistOpacity = Math.max(dawnMist, twilightMist) * 0.08;
       mistMat.opacity = mistOpacity;
       mistMat.color.copy(horizonColor);
 

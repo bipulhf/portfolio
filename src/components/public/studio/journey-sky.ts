@@ -44,15 +44,15 @@ type SkyKey = Readonly<{
 }>;
 
 const SKY_KEYS: readonly SkyKey[] = [
-  { at: 0, elevation: 3.2, turbidity: 6.5, rayleigh: 2.8, fog: "#dfc1a6", fogDensity: 0.0082, groundColor: "#544838", light: "#ffc99c", sun: 1.8, ambient: 0.55, exposure: 0.52, clouds: 0.36, night: 0 },
-  { at: 0.22, elevation: 24, turbidity: 3.0, rayleigh: 1.35, fog: "#c5d6e1", fogDensity: 0.0046, groundColor: "#465832", light: "#fff3e2", sun: 2.75, ambient: 0.72, exposure: 0.5, clouds: 0.42, night: 0 },
-  { at: 0.55, elevation: 54, turbidity: 2.2, rayleigh: 1.05, fog: "#cadbe4", fogDensity: 0.0036, groundColor: "#4d6134", light: "#ffffff", sun: 3.1, ambient: 0.82, exposure: 0.46, clouds: 0.38, night: 0 },
-  { at: 0.76, elevation: 13, turbidity: 4.8, rayleigh: 2.0, fog: "#d9be9f", fogDensity: 0.0054, groundColor: "#524c34", light: "#ffd3a1", sun: 2.4, ambient: 0.64, exposure: 0.5, clouds: 0.46, night: 0 },
-  { at: 0.88, elevation: 0.8, turbidity: 8.6, rayleigh: 3.5, fog: "#916b73", fogDensity: 0.0072, groundColor: "#382c32", light: "#ff9b64", sun: 1.4, ambient: 0.45, exposure: 0.6, clouds: 0.42, night: 0.3 },
-  { at: 1, elevation: -2.5, turbidity: 3.0, rayleigh: 3.2, fog: "#192644", fogDensity: 0.0056, groundColor: "#141d33", light: "#b2c3ff", sun: 0.88, ambient: 0.52, exposure: 1.08, clouds: 0.14, night: 1 },
+  { at: 0, elevation: 7, turbidity: 4.5, rayleigh: 2.1, fog: "#b8a89a", fogDensity: 0.0046, groundColor: "#4b4336", light: "#ffd0a4", sun: 1.45, ambient: 0.5, exposure: 0.42, clouds: 0.36, night: 0 },
+  { at: 0.22, elevation: 26, turbidity: 2.6, rayleigh: 1.3, fog: "#a8c4d6", fogDensity: 0.0032, groundColor: "#425330", light: "#fff0db", sun: 1.85, ambient: 0.56, exposure: 0.4, clouds: 0.42, night: 0 },
+  { at: 0.55, elevation: 50, turbidity: 2.0, rayleigh: 1.05, fog: "#a9c5d8", fogDensity: 0.0026, groundColor: "#485b32", light: "#f8f6f0", sun: 2.0, ambient: 0.6, exposure: 0.38, clouds: 0.38, night: 0 },
+  { at: 0.76, elevation: 15, turbidity: 3.8, rayleigh: 1.8, fog: "#c0aa92", fogDensity: 0.004, groundColor: "#4d4732", light: "#ffd09b", sun: 1.7, ambient: 0.52, exposure: 0.41, clouds: 0.45, night: 0 },
+  { at: 0.88, elevation: 2.5, turbidity: 6.5, rayleigh: 2.9, fog: "#7e5e68", fogDensity: 0.0052, groundColor: "#352a30", light: "#ff9b64", sun: 1.15, ambient: 0.42, exposure: 0.52, clouds: 0.4, night: 0.3 },
+  { at: 1, elevation: -2.5, turbidity: 3.0, rayleigh: 3.2, fog: "#192644", fogDensity: 0.0052, groundColor: "#141d33", light: "#b2c3ff", sun: 0.88, ambient: 0.5, exposure: 1.04, clouds: 0.14, night: 1 },
 ];
 
-const SUN_AZIMUTH = Math.PI - 0.45;
+const SUN_AZIMUTH = Math.PI - 0.78;
 
 export type SkyRig = Readonly<{
   update: (progress: number, camera: Vector3, time: number) => void;
@@ -78,8 +78,8 @@ export function buildSky(
   sky.scale.setScalar(460);
   sky.frustumCulled = false;
   const uniforms = sky.material.uniforms;
-  uniforms.mieCoefficient.value = 0.004;
-  uniforms.mieDirectionalG.value = 0.82;
+  uniforms.mieCoefficient.value = 0.0022;
+  uniforms.mieDirectionalG.value = 0.72;
   uniforms.cloudScale.value = 0.00018;
   uniforms.cloudSpeed.value = 0.00012;
   uniforms.cloudDensity.value = 0.46;
@@ -257,7 +257,7 @@ export function buildSky(
     return { mix, color };
   }
 
-  const state = { night: 0, elevation: 3.2 };
+  const state = { night: 0, elevation: 7 };
   return {
     state,
     lightDirection,
@@ -292,7 +292,7 @@ export function buildSky(
       lightDirection.normalize();
 
       shadowLightDir.copy(lightDirection);
-      if (shadowLightDir.y < 0.22) shadowLightDir.y = 0.22;
+      if (shadowLightDir.y < 0.28) shadowLightDir.y = 0.28;
       shadowLightDir.normalize();
 
       sunLight.color.copy(lightColor);
@@ -304,7 +304,7 @@ export function buildSky(
       hemi.intensity = mix((k) => k.ambient);
       hemi.color.copy(lightColor).lerp(fog.color, 0.5);
       color((k) => k.groundColor, hemi.groundColor);
-      scene.environmentIntensity = 0.22 + (1 - night) * 0.28;
+      scene.environmentIntensity = 0.2 + (1 - night) * 0.2;
 
       sky.position.copy(camera);
       nightDome.position.copy(camera);
