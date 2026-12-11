@@ -20,6 +20,7 @@ import { createLandmarkFactory, type Animate } from "./journey-landmarks";
 import { buildSky } from "./journey-sky";
 import { createTextureBank } from "./journey-textures";
 import { buildRiver } from "./journey-water";
+import { createMaterialSimplifier, createMobilePacer, warmUpScene } from "./journey-mobile";
 import {
   buildForest,
   buildGrass,
@@ -47,6 +48,8 @@ export type JourneyEngine = Readonly<{
 
 const STOPS = JOURNEY_STATIONS.length;
 const UP = new Vector3(0, 1, 0);
+/** On phones, props further ahead than this are left out of the water reflection. */
+const MIRROR_AHEAD = 60;
 
 type Cullable = Readonly<{
   object: Object3D;
@@ -104,7 +107,7 @@ export async function createJourneyEngine(
   });
   // Native hardware MSAA smooths edges, so supersampling past 1.35 mostly costs fill rate.
   const maxPixelRatio = Math.min(window.devicePixelRatio, options.compact ? 1.15 : 1.35);
-  const minPixelRatio = Math.min(maxPixelRatio, options.compact ? 0.75 : 0.85);
+  const minPixelRatio = Math.min(maxPixelRatio, options.compact ? 0.6 : 0.85);
   let pixelRatio = maxPixelRatio;
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -123,8 +126,20 @@ export async function createJourneyEngine(
   camera.layers.enable(1);
 
   const length = worldLength(STOPS);
+  const simplify = options.compact ? createMaterialSimplifier() : null;
+  // Phones pull the far cull planes in; the sky rig thickens the haze to match.
+  const landmarkAhead = options.compact ? 130 : 220;
+
+  /** Final pass for a finished static prop: materials, shadows, then merged draws. */
+  function finishProp(object: Object3D) {
+    simplify?.(object);
+    configureShadows(object);
+    mergeStaticMeshes(object);
+  }
+
   const windTime = { value: 0 };
   const cullables: Cullable[] = [];
+  const mirrorSkips: Object3D[] = [];
   const stationAnimations: StationAnimations[] = [];
 
   try {
@@ -138,22 +153,30 @@ export async function createJourneyEngine(
   const textures = createTextureBank(options.compact);
   const landmarks = createLandmarkFactory(textures);
 
-  world.add(buildGround(length, options.compact ? 0.6 : 1, textures));
-  const river = buildRiver(length, options.compact);
+  const ground = buildGround(length, options.compact ? 0.6 : 1, textures);
+  simplify?.(ground);
+  world.add(ground);
+  const river = buildRiver(length, options.compact, (mirroring) => {
+    if (!options.compact) return;
+    // Only props close enough to read in the ripples are worth drawing twice.
+    for (const item of mirrorSkips) item.visible = !mirroring;
+  });
   world.add(river.mesh);
   const sky = buildSky(scene, renderer, textures, { compact: options.compact, shadows });
   const atmosphere = buildAtmosphere(textures, options.compact);
+  simplify?.(atmosphere.group);
   scene.add(atmosphere.group);
 
   const boat = buildBoat(true, textures);
-  configureShadows(boat.group);
-  mergeStaticMeshes(boat.group);
+  finishProp(boat.group);
   world.add(boat.group);
 
   // Two pooled roving point lights follow the nearest ghat and landmark lamps at dusk/night.
   const rovingGhatLight = new PointLight("#ffb866", 0, 22, 1.7);
   const rovingLandmarkLight = new PointLight("#ffb866", 0, 26, 1.6);
-  scene.add(rovingGhatLight, rovingLandmarkLight);
+  scene.add(rovingLandmarkLight);
+  // Every light is paid for by every lit pixel, so phones keep only the landmark lamp.
+  if (!options.compact) scene.add(rovingGhatLight);
 
   const ghatLamps: Vector3[] = [];
   const landmarkLamps: Vector3[] = [];
@@ -176,11 +199,10 @@ export async function createJourneyEngine(
   async function buildBanks() {
     await stage();
     const arch = landmarks.buildLandmark("gate");
-    configureShadows(arch.group);
-    mergeStaticMeshes(arch.group);
+    finishProp(arch.group);
     arch.group.position.set(riverX(-6), WATER_LEVEL, -6);
     world.add(arch.group);
-    cullables.push({ object: arch.group, minZ: -12, maxZ: 0, maxAhead: 220, maxBehind: 24 });
+    cullables.push({ object: arch.group, minZ: -12, maxZ: 0, maxAhead: landmarkAhead, maxBehind: 24 });
     if (arch.animations.length) {
       stationAnimations.push({ object: arch.group, animations: arch.animations });
     }
@@ -189,11 +211,10 @@ export async function createJourneyEngine(
     }
 
     const archSign = landmarks.buildSign("gate", false);
-    configureShadows(archSign);
-    mergeStaticMeshes(archSign);
+    finishProp(archSign);
     archSign.position.set(riverX(-6), 3.1, -5.8);
     world.add(archSign);
-    cullables.push({ object: archSign, minZ: -10, maxZ: -2, maxAhead: 220, maxBehind: 24 });
+    cullables.push({ object: archSign, minZ: -10, maxZ: -2, maxAhead: landmarkAhead, maxBehind: 24 });
 
     for (let i = 0; i < STOPS; i++) {
       const station = JOURNEY_STATIONS[i];
@@ -202,12 +223,11 @@ export async function createJourneyEngine(
       const spot = onBank(z, station.side, 16);
       keepClear.push(spot);
       const landmark = landmarks.buildLandmark(station.landmark);
-      configureShadows(landmark.group);
-      mergeStaticMeshes(landmark.group);
+      finishProp(landmark.group);
       landmark.group.position.copy(spot);
       faceRiver(landmark.group, station.side);
       world.add(landmark.group);
-      cullables.push({ object: landmark.group, minZ: z - 10, maxZ: z + 10, maxAhead: 220, maxBehind: 24 });
+      cullables.push({ object: landmark.group, minZ: z - 10, maxZ: z + 10, maxAhead: landmarkAhead, maxBehind: 24 });
       if (landmark.animations.length) {
         stationAnimations.push({ object: landmark.group, animations: landmark.animations });
       }
@@ -218,31 +238,28 @@ export async function createJourneyEngine(
       }
 
       const ghat = buildGhat(textures, landmarks.lanternMaterials);
-      configureShadows(ghat);
-      mergeStaticMeshes(ghat);
+      finishProp(ghat);
       ghat.position.copy(onBank(z + 4, station.side, 10.2));
       ghat.rotation.y = station.side > 0 ? 0 : Math.PI;
       world.add(ghat);
-      cullables.push({ object: ghat, minZ: z - 4, maxZ: z + 10, maxAhead: 220, maxBehind: 24 });
+      cullables.push({ object: ghat, minZ: z - 4, maxZ: z + 10, maxAhead: landmarkAhead, maxBehind: 24 });
       ghatLamps.push(GHAT_LAMP_LOCAL.clone().applyAxisAngle(UP, ghat.rotation.y).add(ghat.position));
 
       const sign = landmarks.buildSign(station.id);
-      configureShadows(sign);
-      mergeStaticMeshes(sign);
+      finishProp(sign);
       sign.position.copy(onBank(z + 9, station.side, 10.4));
       faceRiver(sign, station.side);
       world.add(sign);
-      cullables.push({ object: sign, minZ: z + 6, maxZ: z + 12, maxAhead: 220, maxBehind: 24 });
+      cullables.push({ object: sign, minZ: z + 6, maxZ: z + 12, maxAhead: landmarkAhead, maxBehind: 24 });
 
       if (i % 4 === 1) {
         const moored = buildBoat(false, textures);
-        configureShadows(moored.group);
-        mergeStaticMeshes(moored.group);
+        finishProp(moored.group);
         moored.group.scale.setScalar(0.8);
         moored.group.position.set(riverX(z + 1) + station.side * 5.6, WATER_LEVEL, z + 1);
         moored.group.rotation.y = 0.25 * station.side;
         world.add(moored.group);
-        cullables.push({ object: moored.group, minZ: z - 3, maxZ: z + 5, maxAhead: 220, maxBehind: 24 });
+        cullables.push({ object: moored.group, minZ: z - 3, maxZ: z + 5, maxAhead: landmarkAhead, maxBehind: 24 });
         mooredBoats.push(moored);
       }
       if (i % 3 === 2) await stage();
@@ -255,15 +272,16 @@ export async function createJourneyEngine(
     const forest = buildForest(length, options.compact ? 340 : 680, keepClear, textures, windTime);
     const vegetation = new Group();
     vegetation.add(riverside, grass, forest);
+    simplify?.(vegetation);
 
     for (const chunk of chunkInstances(riverside, 48)) {
-      cullables.push({ ...chunk, maxAhead: 125, maxBehind: 16 });
+      cullables.push({ ...chunk, maxAhead: options.compact ? 80 : 125, maxBehind: 16 });
     }
     for (const chunk of chunkInstances(grass, 48)) {
-      cullables.push({ ...chunk, maxAhead: 85, maxBehind: 14 });
+      cullables.push({ ...chunk, maxAhead: options.compact ? 60 : 85, maxBehind: 14 });
     }
     for (const chunk of chunkInstances(forest, 48)) {
-      cullables.push({ ...chunk, maxAhead: 215, maxBehind: 20 });
+      cullables.push({ ...chunk, maxAhead: options.compact ? 150 : 215, maxBehind: 20 });
     }
     world.add(vegetation);
   }
@@ -342,9 +360,11 @@ export async function createJourneyEngine(
     camera.lookAt(focus);
 
     // Distance-cull Z-bands and landmarks against the active camera Z.
+    mirrorSkips.length = 0;
     for (let i = 0; i < cullables.length; i++) {
       const item = cullables[i];
       item.object.visible = item.maxZ >= cz - item.maxAhead && item.minZ <= cz + item.maxBehind;
+      if (item.object.visible && item.maxZ < cz - MIRROR_AHEAD) mirrorSkips.push(item.object);
     }
 
     sky.update(stop / STOPS, camera.position, time, settled);
@@ -386,6 +406,7 @@ export async function createJourneyEngine(
     for (const animate of entry.animations) animate(0);
   }
   if (shadows) renderer.shadowMap.needsUpdate = true;
+  if (options.compact) await warmUpScene(renderer, scene, camera);
   renderer.render(scene, camera);
   options.onProgress?.({ label: "Ready to sail", progress: 100 });
 
@@ -395,6 +416,13 @@ export async function createJourneyEngine(
   let warmup = 1.2;
   let sampleTime = 0;
   let sampleFrames = 0;
+  const pacer = options.compact ? createMobilePacer(minPixelRatio) : null;
+
+  function applyPixelRatio(next: number) {
+    pixelRatio = next;
+    renderer.setPixelRatio(pixelRatio);
+    resize();
+  }
 
   function sampleFrameRate(dt: number) {
     if (pixelRatio <= minPixelRatio) return;
@@ -409,22 +437,26 @@ export async function createJourneyEngine(
     sampleTime = 0;
     sampleFrames = 0;
     if (!slow) return;
-    pixelRatio = Math.max(minPixelRatio, pixelRatio - 0.15);
-    renderer.setPixelRatio(pixelRatio);
-    resize();
+    applyPixelRatio(Math.max(minPixelRatio, pixelRatio - 0.15));
   }
 
   renderer.setAnimationLoop((now) => {
+    const diff = target - current;
+    const moving = Math.abs(diff) > 0.0005;
+    if (pacer?.shouldSkip(now - last, moving)) return;
     const rawDt = (now - last) / 1000;
     last = now;
     if (document.hidden || paused) return;
     const dt = Math.min(0.1, Math.max(0, rawDt));
 
-    sampleFrameRate(dt);
+    if (pacer) {
+      const next = pacer.sample(dt, moving, pixelRatio);
+      if (next !== null) applyPixelRatio(next);
+    } else {
+      sampleFrameRate(dt);
+    }
 
     const prevCurrent = current;
-    const diff = target - current;
-    const moving = Math.abs(diff) > 0.0005;
     if (!moving) {
       current = target;
     } else {

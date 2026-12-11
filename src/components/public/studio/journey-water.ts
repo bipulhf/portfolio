@@ -146,7 +146,11 @@ export type River = Readonly<{
  * One reflective, shadow-receiving river plane with river-scale downstream ripples,
  * shallow-bank water coloration, shoreline meniscus foam, and dynamic Kelvin boat wake.
  */
-export function buildRiver(length: number, compact: boolean): River {
+export function buildRiver(
+  length: number,
+  compact: boolean,
+  onMirrorPass: (mirroring: boolean) => void,
+): River {
   const geometry = new PlaneGeometry(90, length + 200);
   const normalTexture = waterNormals(compact ? 128 : 256);
 
@@ -167,12 +171,19 @@ export function buildRiver(length: number, compact: boolean): River {
   // World matrices were just updated at the start of renderer.render(), so skip
   // a redundant full-scene matrix traversal during the planar mirror pass.
   const baseOnBeforeRender = water.onBeforeRender;
+  // Phones refresh the reflection every other frame. Skipped frames stay aligned
+  // because the mirror's texture matrix is only updated along with its texture.
+  const mirrorInterval = compact ? 2 : 1;
+  let mirrorFrame = 0;
   water.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+    if (mirrorFrame++ % mirrorInterval !== 0) return;
     const prevAutoUpdate = scene.matrixWorldAutoUpdate;
     scene.matrixWorldAutoUpdate = false;
+    onMirrorPass(true);
     try {
       baseOnBeforeRender.call(this, renderer, scene, camera, geometry, material, group);
     } finally {
+      onMirrorPass(false);
       scene.matrixWorldAutoUpdate = prevAutoUpdate;
     }
   };

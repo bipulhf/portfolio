@@ -83,6 +83,10 @@ export function buildSky(
   sky.frustumCulled = false;
   // Render the sky dome after opaque world geometry so Early-Z skips occluded sky & cloud fragments.
   sky.renderOrder = 100;
+  if (options.compact) {
+    // The finest cloud octave is lost at phone size.
+    sky.material.fragmentShader = sky.material.fragmentShader.replace("i < 4", "i < 3");
+  }
   const uniforms = sky.material.uniforms;
   uniforms.mieCoefficient.value = 0.0022;
   uniforms.mieDirectionalG.value = 0.72;
@@ -263,6 +267,8 @@ export function buildSky(
     return { mix, color };
   }
 
+  // Thicker haze hides the shorter draw distance on phones.
+  const hazeScale = options.compact ? 1.8 : 1;
   const state = { night: 0, elevation: 7 };
   return {
     state,
@@ -288,7 +294,7 @@ export function buildSky(
       renderer.toneMappingExposure = mix((k) => k.exposure);
 
       color((k) => k.fog, fog.color);
-      fog.density = mix((k) => k.fogDensity);
+      fog.density = mix((k) => k.fogDensity) * hazeScale;
       horizon.copy(fog.color);
       color((k) => k.light, lightColor);
 
@@ -310,6 +316,12 @@ export function buildSky(
       hemi.intensity = mix((k) => k.ambient);
       hemi.color.copy(lightColor).lerp(fog.color, 0.5);
       color((k) => k.groundColor, hemi.groundColor);
+      if (options.compact) {
+        // Stands in for the image-based lighting phones skip, which is mostly bright
+        // daytime sky reaching every side of an object.
+        hemi.intensity *= MathUtils.lerp(5.5, 1.9, night);
+        hemi.groundColor.lerp(hemi.color, 0.4 * (1 - night));
+      }
       scene.environmentIntensity = 0.2 + (1 - night) * 0.2;
 
       sky.position.copy(camera);
@@ -332,7 +344,7 @@ export function buildSky(
       moonHaloMat.opacity = moonAlpha * 0.42;
       moonHalo.visible = night > 0.28;
 
-      if (settled || envAt < 0) refreshEnvironment(p);
+      if (!options.compact && (settled || envAt < 0)) refreshEnvironment(p);
     },
     dispose() {
       envTarget?.dispose();

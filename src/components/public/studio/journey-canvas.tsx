@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { JourneyEngine, JourneyProgress } from "./journey-engine";
+import { COMPACT_QUERY } from "./journey-quality";
 import { BuildCancelled } from "./schedule";
 
 type LoadStatus = "idle" | "loading" | "ready" | "unavailable";
@@ -60,7 +61,7 @@ export function JourneyCanvas({
         const { createJourneyEngine } = await import("./journey-engine");
         if (controller.signal.aborted) return;
         engine = await createJourneyEngine(canvas, {
-          compact: window.matchMedia("(max-width: 760px)").matches,
+          compact: window.matchMedia(COMPACT_QUERY).matches,
           signal: controller.signal,
           onProgress(update) {
             if (!controller.signal.aborted) setLoadState(update);
