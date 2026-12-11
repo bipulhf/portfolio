@@ -459,8 +459,9 @@ export async function createJourneyEngine(
       target = Math.min(STOPS, Math.max(0, stop));
     },
     setPaused(nextPaused) {
+      // Called on every scroll event, so only a real resume may reset the clock.
+      if (paused && !nextPaused) last = performance.now();
       paused = nextPaused;
-      if (!nextPaused) last = performance.now();
     },
     dispose() {
       window.removeEventListener("pointermove", onPointerMove);
